@@ -238,6 +238,7 @@ public equip_cstrike() {
 
         fm_give_item(g_player_id, "weapon_hegrenade");
         give_item_times(g_player_id, "weapon_flashbang", 2);
+        fm_give_item(g_player_id, "weapon_smokegrenade");
         fm_give_item(g_player_id, "item_assaultsuit");
     }
 
@@ -406,6 +407,10 @@ public equip_dmc() {
     return FMRES_HANDLED;
 }
 
+public equip_ricochet() {
+    fm_give_item(g_player_id, get_wish_or_random(g_ricochet, e_ricochet_powerups));
+}
+
 public equip_defuser() {
     new bools = get_pdata_int(g_player_id, 193);
     bools |= 1 << 16; //m_bHasDefuser
@@ -440,6 +445,9 @@ public PostPlayerSpawn(player_id) {
         GameContext(game, "equip_gearbox");
         g_equip_gearbox[player_id] = true;
     }
+
+    if(game == g_ricochet)
+        GameContext(game, "equip_ricochet");
 
     if(game != g_cstrike && pev(g_player_id, pev_team) == 1 && g_map_owner == g_cstrike)
         GameContext(g_cstrike, "equip_defuser");
