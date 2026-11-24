@@ -1,0 +1,275 @@
+// Gameplay tips assembled by Ryor and Carlosarti, version 3 (dod maps revision)
+
+[crossplay]GoldSrc.One is a project that creates crossplay experience between multiple Half-Life mods.
+[crossplay]We have an (un)official Steam group - https://steamcommunity.com/groups/goldsrc-one
+[crossplay]Official website - https://goldsrc.one/#about
+[crossplay]Join our discord -  https://discord.goldsrc.one
+[crossplay]Consider supporting the project on Patreon - https://patreon.goldsrc.one/
+[crossplay]Weapon and ammo pickups are automatically converted to weapons and ammo from your game.
+[crossplay]When spawned naturally, weapon pickups will also usually have ammo for it laying around.
+[crossplay]If you see a CS player with a shield, attack them with projectile, explosive, melee, or anything that's not a bullet.
+[crossplay]You can recieve armor and ammo from TFC dispensers, both friendly and enemy ones.
+[crossplay]You can get healed by TFC medics. They also remove any negative effects from you.
+[crossplay]If you are poisoned by an enemy TFC medic, get help from a medic teammate. Or just seek for some healing.
+[crossplay]If you are chased by a OP4 penguin, gain some distance and explode it. Or run for your life!
+[crossplay]Only the CS terrorists can plant bombs.
+[crossplay]Generally, players perform better on maps from their game, i.e CS players dominate CS maps, DMC likes DMC maps and etc.
+[crossplay]Around these parts, DMC stands for Deathmatch Classic. Not Devil May Cry.
+[crossplay]In deathmatch, everyone spawns with a very minimal loadout, even the class-based games.
+[crossplay]DOD, TFC and DMC players make a sound when jumping, giving away their location.
+[crossplay]Make sure you have all number keys bound (bind 1 slot1, bind2 slot2... bind 0 slot10).
+[crossplay]Take advantage of HL and OP4 players underwater. Most of their weapons won't fire, and energy weapons will malfunction.
+[crossplay]DOD players are even weaker underwater. They can't use any weapons while submerged.
+[crossplay]Only round-based games have /wish menu. fy_ maps have a watered-down selection, and DM maps have no /wish menu at all.
+[crossplay]Even though only CS players can plant bombs, anyone can defuse them by holding the use key on them.
+[crossplay]TFC Engineers can repair armor of their teammates from other games.
+[crossplay]Stay away from dying TFC players, they might drop a grenade on death.
+[crossplay]TFC players make a quiet audible click when taking out grenades.
+[сrossplay]If your game doesn't have team selection (HL, OP4, DMC) you need to change your model to switch teams.
+[сrossplay]If you're facing issues during the game, check our Discord for common problems.
+[crossplay]With 2+ players, the server will record a demo of the match and post it in #hlds-relay on discord.
+[crossplay]DMC players are much easier to gib, while it's very difficult to gib CS players. DOD can't be gibbed at all.
+[crossplay]CS players are the only ones whose dead body doesn't disappear (unless it's deathmatch).
+[crossplay]The project is still under active development, with more content coming in the future.
+[crossplay]By supporting the server on Patreon, you'll get access to server's files, self-hosting and a Discord role.
+[crossplay]Making maps for the server is heavily appreciated. Maps made specifically for this server end with _one
+[crossplay]Tired of bots stealing flags and bombs? Disable it with /bots
+[crossplay]Type amx_listmaps2 in console to see all maps you can nominate.
+[crossplay]You can change bots team balance with /bots.
+[crossplay]You can change how many bots there is from each game with /bots.
+[crossplay]If the bot teams are heavily unbalanced, try revoming all bots and add them back.
+[crossplay]Bots eventually become better the longer they play on a map, over all time.
+[crossplay]Don't visit enemy bases on TFC maps. There's usually an unkillable turret dealing heavy damage to intruders.
+[crossplay]Items from grenade packs on TFC maps depend on your game.
+[crossplay]Some of the TFC status effects (poison, leg injury) are completely permanent.
+[crossplay]Leg injury status effect from TFC can be healed with healthkits or green backpacks.
+[crossplay]Leg injury status effect from TFC can stack multiple times.
+[crossplay]Concussion status effect from TFC stays even after round restarts.
+[crossplay]Every game has its own unique join and leave messages.
+[crossplay]If there's no healing on a TFC map, capping the objective might heal you (2fort).
+[crossplay]The project is developed by one person. Be respectful and patient.
+[crossplay]Unusual mechanics (proning, feigning...) can confuse players from different games, they're not used to them.
+[crossplay]DOD grenades are very hard to notice and are also super painful.
+[crossplay]DOD players are vulnerable to melee attacks.
+[crossplay]Don't forget to spycheck your TFC teammates.
+[crossplay]On DOD maps, top left corner of the screen will show current objective progress.
+[crossplay]If DOD maps are still confusing to you, it helps to first play them from DOD, and use the minimap feature.
+[crossplay]DOD maps will use a reinforcement respawn system, where all dead team members will respawn at once at a fixed timer.
+[crossplay]Some DOD maps have separate reinforcement timers for each team, for example on dod_charlie blue reinforce twice as fast.
+[crossplay]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[crossplay]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[crossplay]Some TFC maps might end the game prematurely, before the timelimit runs out (dustbowl).
+[crossplay]Be careful taking TFC Engineer's teleports on deathmatch, 9 times out of 10 they lead into their sentry nest.
+[crossplay]Don't hesitate to use enemy engineer's dispensers. They will however get alerted, so be careful.
+[crossplay]Co-op maps aren't exactly intended to be on this server, they're more of a playtest. Expect it to be janky.
+[crossplay]The project will eventually be released for free, but Patreon support is still appreciated as the work is far from done.
+[crossplay]You can join from Xash3D ports and Non-Steam (pirated) versions of games. Just register with /nonsteam on Discord.
+[crossplay]Some DOD objectives might need you to bring an item, and stand still on the point (bringing a satchel and planting it).
+[crossplay]You'll need the help of a teammate to capture some of the points on DOD maps.
+[crossplay]You can try join from unsupported mods similar to HL (AGHL, BugfixedHL) by typing 'setinfo _gd your-mod-dir' in console.
+[crossplay]It's adviced to play on the steam-legacy build of the games, but either works fine.
+[crossplay]The rules on the server aren't strict, just don't cheat and don't do anything annoying or malicious.
+[crossplay]Our Team has a Fortress, and spent Half of its Life in a Deathmatch, Countering the Ricocheting Strikes of our enemy.
+[crossplay]Condition for the explosion is Zero seconds on the timer. This will be the Day of Defeat for our Opposing Force.
+[crossplay]Nobody play ts.
+[crossplay]This could be a skill issue.
+
+[valve]With the longjump module, gauss and bunnyhopping, you have quite possibly the best mobility out of all other games.
+[valve]Half-Life has a very vast and versatile arsenal, good for any range, enemy and occasion.
+[valve]Hornet gun is extremely effective against CS and DOD players.
+[valve]Crossbow deals lots of damage very fast, which will nullify any enemies with huge health pools and heavy protection.
+[valve]Crowbar hits rather fast, so it's a good melee that's worth using.
+[valve]Subsequent hits from the crowbar (after the first one) deal halved damage.
+[valve]Gauss is effective against basically anyone. Even yourself.
+[valve]Your HEV protection depends on how much armor you have. Batteries only give 10, so learn battery/charger placements.
+[valve]CS <-> HL <-> OP4 weapon conversions are not random - expensive guns become high tier weapons.
+[valve]You can drop your weapons by typing drop in console. It's unbound by default.
+[valve]With good mobility and defense, HL is ideal for capturing flags.
+[valve]Grenade packs will give you 10 grenades and 2 tripmines.
+[valve]Snark's death explosion gets stronger depending on how many hits it landed on enemies.
+[valve]Crouching increases accuracy for all weapons.
+[valve]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[valve]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[valve]Beware of the realistic fall damage, you probably will need to slow down your fall when doing gauss-jumps.
+[valve]There might be some unexpected behavior when playing from anniversary version (walking with use key held down desync).
+
+[cstrike]Special pickups (powerups, longjumps) are converted to armor vests or shields for you.
+[cstrike]Don't get intimidated by all the lasers, rockets and alien weaponry - even the weakest CS guns deal heavy damage.
+[cstrike]Shield can protect you from hitscan attacks, mainly any types of bullet attacks.
+[cstrike]Your mobility is bad, so watch out for any projectile attacks.
+[cstrike]If an enemy is trying to peek you, you can shoot them through walls any high-caliber weapon (rifles or m249).
+[cstrike]You can't use your money anywhere as the buyzones are disabled on the server. /wish menu is used to distribute weapons.
+[cstrike]Your grenades don't deal a lot of damage, but they have big radius and can hurt enemies through walls.
+[cstrike]Armor pickups are converted to vests and shields. Vests will fully replenish all of your armor.
+[cstrike]Your armor is weak, don't be overconfident in it.
+[cstrike]Knife is a slow but a deadly melee weapon that can deal more damage in the back.
+[cstrike]Silencer halves the audible range of your shots. Use it at long range and enemies won't know what hit them.
+[cstrike]With Scout, your movement speed is the highest, and it's also twice as quieter than other sniper rifles.
+[cstrike]Only CS players can plant bombs, so you are very important on de_ maps.
+[cstrike]Watch your step, CS players take full fall damage depending on the height of the drop. A lot of falls will be fatal.
+[cstrike]CS shotguns are quite possibly the strongest shotguns out of all games.
+[cstrike]There is no difference between CS and CZ here. The server uses all mechanics from CS, but also uses a few from CZ.
+[cstrike]If you join from Condition Zero, your model will be Militia or Spetsnaz (depending on the team).
+[cstrike]You can carry only two weapons at a time, so leave the rest of the weapons for your teammates to pick up for ammo.
+[cstrike]Drop unwanted weapons to friendly engineers for some metal. You can also loot multiple dead players for more metal.
+[cstrike]Desert Eagle is just as great as it is in original Counter-Strike.
+[cstrike]There are no smoke grenades.
+[cstrike]You can reload shotguns while using health/armor chargers.
+[cstrike]You don't get slowdown from holding your use key. Take advantage of this when using health/armor chargers.
+[cstrike]Despite being slow, you still have enough speed to run away from snarks or penguins.
+[cstrike]Explosive ammo (rpg, mp5 grenades) are converted to regular grenades for you.
+[cstrike]CS <-> HL <-> OP4 weapon conversions are not random - high tier weapons convert to expensive guns.
+[cstrike]CS players mobility isn't good enough for capturing flags, but you're very good for defence.
+[cstrike]Keep in mind that AWP won't kill almost anyone in one hit.
+[cstrike]Scout, SMGs and shotguns have the best running accuracy, if you want to stay mobile and keep up with fast-paced gameplay.
+[cstrike]Flashbanged CS bots might start shooting frantically, TFC bots will run into walls, other bots will just freeze.
+[cstrike]On non-deathmatch maps, you are entitled to free nightvision goggles!
+[cstrike]If you hide from a CS bot behind a corner, they will wait, expecting you to come out.
+[cstrike]VIP is armored enough to survive an AWP bodyshot.
+[cstrike]CS and CZ are the only games that can see players profile pictures in the scoreboard.
+[cstrike]Grenade packs will fully restore your HE grenades and Flashbangs.
+[cstrike]Grenade packs also give you all types of pistol ammo. It would be additional ammo source, if you use SMGs.
+[cstrike]Unlike other games, you have a radar that works even in deathmatch, use it to the fullest.
+[cstrike]DOD players have really janky animations, because of CS limitations.
+[cstrike]If you are lost on a DOD or a TFC map, say /goal to track where you need to go. The spectator map might also help.
+[cstrike]If you are lost on a DOD or a TFC map, say /goal to track where you need to go. The spectator map might also help.
+[cstrike]Don't get stuck on doors.
+[cstrike]If your gun gets empty, you can still drop it for other games to pick up for ammo.
+
+[gearbox]Your PCV protection depends on how much armor you have. Batteries only give 10, so learn battery/charger placements.
+[gearbox]Alien weapons are effective against CS players.
+[gearbox]You don't get to pick Half-Life weapons from /wish, but they're still available to you if you find them.
+[gearbox]You can drop your powerup (M by default) to exchange it with a different powerup.
+[gearbox]Opposing Force has access to the most powerful melee weapons compared to other games.
+[gearbox]Opposing Force is not a direct upgrade of Half-Life. The simple yet effective HL arsenal is all you might need.
+[gearbox]With the Portable HEV powerup, your armor would regenerate and even go over the maximum.
+[gearbox]Regeneration powerup not only heals, but overheals you over the maximum of your health.
+[gearbox]Use penguins sparingly and with caution. You don't want to create a huge explosion that kills you as well.
+[gearbox]CS <-> HL <-> OP4 weapon conversions are not random - expensive guns become high tier weapons.
+[gearbox]Dropped powerups aren't converted to anything, and stay as powerups. They can be seen but not picked up by other games.
+[gearbox]You can drop your weapons by typing drop in console. It's unbound by default.
+[gearbox]With good mobility and defense, OP4 is ideal for capturing flags.
+[gearbox]Displacer direct hit sends you back to your base.
+[gearbox]Displacer alt-fire shoots a projectile downwards and sends you to your base. Great for making escapes.
+[gearbox]In deathmatch, displacer alt-fire sends you to a random player spawn.
+[gearbox]Subsequent hits from the crowbar (after the first one) deal halved damage.
+[gearbox]Knife deals tremendous damage on backstabs.
+[gearbox]When you use the night vision, everyone else will see a huge aura of light emitted by you.
+[gearbox]Grenade packs will give you 10 grenades and 2 tripmines.
+[gearbox]Accelerator powerup accelerates your and your enemies death, by doubling the damage you deal and recieve.
+[gearbox]Snark's and Penguin's death explosion gets stronger depending on how many hits they landed on enemies.
+[gearbox]Contrary to what you might think, crouching does not reduce the knockback from firing the machine gun.
+[gearbox]Crouching increases accuracy for all weapons.
+[gearbox]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[gearbox]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[gearbox]Beware of the realistic fall damage, you probably will need to slow down your fall when doing gauss-jumps.
+[gearbox]There might be some unexpected behavior when playing from anniversary version (walking with use key held down desync).
+
+[dmc]Deathmatch Classic comes with use key unbound by default. Bind it by typing "bind e +use" in console.
+[dmc]Just on this server, DMC players can crouch and climb ladders!
+[dmc]Unlike other games, you don't recover health after taking drowning damage. Drowning also depletes your armor.
+[dmc]Rockets collide with hivehand hornets, be careful not to explode them close to you.
+[dmc]Crowbar is a terrible weapon, never bother using it.
+[dmc]Shotgun is a very weak weapon, but it can be used on long range, against CS players, to finish off wounded enemies.
+[dmc]Double-barrel shotgun will miss lots of pellets on long range. Switch to regular shotgun for those occasions.
+[dmc]Your arsenal is ineffective on big open maps, like those from CS. Maps like cs_assault are your biggest enemy.
+[dmc]You never need to reload, ever.
+[dmc]Invisibility doesn't make you completely invisible, and it's useless against players. Bots and NPCs are tricked by it.
+[dmc]Quad Damage makes it easy to wipe out entire enemy team. Don't get too carried away though, you can still get killed.
+[dmc]Try not to waste your Protection powerup, use it to avoid impending death, or force enemies to retreat.
+[dmc]Thunderbolt will explode when fired underwater along with all your cells, the explosion depends on amount of cells.
+[dmc]You can get overhealed by TFC medics.
+[dmc]Nailguns are effective against stationary targets (sentry guns) and CS players that get slowed down by damage.
+[dmc]Super Nailgun does not shoot faster than the regular one, it deals double damage and consumes 2 ammo per shot.
+[dmc]You make no footstep sounds. Refrain from jumping if you want to be stealthy.
+[dmc]Your pickups are completely randomized. A CS glock or a HL pistol might get converted to a high tier weapon for you.
+[dmc]Special pickups (i.e. longjumps) are converted to powerups for you.
+[dmc]Using armor chargers at 0 armor will give you the protection value of the light (green) armor.
+[dmc]Protection powerup is extremely powerful. Not even map triggers can kill you.
+[dmc]Quad Damage will increase the self-inflicted damage as well. Be very careful with explosions.
+[dmc]You see all player models in fullbright. No one can hide in the dark from you.
+[dmc]In deathmatch, DMC players get to use the same player models that HL players can.
+[dmc]Grenade packs function the same as regular TFC backpacks for you.
+[dmc]In the actual game, you can't crouch or climb ladders, so it will always feel laggy on this server.
+[dmc]TFC items (backpacks and flags) reset your armor to light (green) armor.
+[dmc]Activating Quad Damage will likely make enemy players prioritize on you, so do everything quickly.
+[dmc]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[dmc]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[dmc]You can't crouch on DMC maps. But you don't really need to, either way.
+[dmc]Thunderbolt has a rather short range and not a very high fire rate (about the same as CS's AK-47).
+
+[tfc]As a Spy, feigning or disguising makes you completely invisible to bots and NPCs.
+[tfc]Scout is more useful since he can rush to defuse bombs or rescue hostages quickly.
+[tfc]Scout is still the most vulnerable playable character there is.
+[tfc]Sniper's charged shot not only deals lots of damage, but also knockback. You can use it to launch TFC teammates.
+[tfc]It's not recommended to use concussion grenades to boost your teammates, since the timing is difficult to pull off.
+[tfc]Engineer's dispensers can regain armor and ammo of your teammates (and enemies) from all games.
+[tfc]As a Pyro, don't be too confident in the afterburn damage you do. You need to burn your enemies A LOT.
+[tfc]To learn more about your class, read class info in the commandmenu (Shift by default): 1. Help -> 2. Class description
+[tfc]In deathmatch, when you're in need of health/armor/metal/ammo, pick up green backpacks around the map.
+[tfc]As an Engineer, you can get metal by picking up weapons dropped by players, as well as picking up green backpacks.
+[tfc]Commandmenu is bound to Shift by default, but you can still walk if you bind +speed to something.
+[tfc]As an Engineer, keep in mind that sentry is facing you when you build it. Ideally you'd want them to face the enemy.
+[tfc]TFC doesn't have /wish menu.
+[tfc]Most non-weapon or non-ammo pickups are converted to green backpacks for you.
+[tfc]Discarding ammo (X by default) converts to a random ammo type for other games.
+[tfc]As a Pyro, don't engage CS players headfirst, they easily outdamage you. Peek them and use Incendiary Cannon instead.
+[tfc]Even players can sometimes be tricked by spy's tricks.
+[tfc]Spy's feigning will lower your profile while not lowering your view. A niche use for shooting out of cover.
+[tfc]Don't confuse TF2 and TFC: Spy has less abilities, Scout is weaker, Pyro is harder, Medic insta-heals and etc.
+[tfc]In deathmatch, you can hoard up to 10 grenades of each type. 4 on TFC maps.
+[tfc]Buildings from fastest to slowest to build: Dispenser (2s) -> Teleporters (4s) -> Sentry Gun (5s).
+[tfc]Buildings from cheapest to most expensive: Dispenser (70) -> Teleporters (125) -> Sentry Gun (130).
+[tfc]TFC bots will try to throw as many grenades as they can into enemy Engineer's buildings.
+[tfc]Only TFC players are subject to leg injury when getting shot in the leg by a Sniper.
+[tfc]EMP Grenades don't have any special interactions against non-TFC players, and as such, ineffective against them.
+[tfc]Scout, Heavy and Spy start out with 50, 30 and 10 metal respectively. You can't use it, so share it with your Engineer.
+[tfc]Since Scout starts out with 50 excess metal, he can greatly help Engineers to set up buildings on CS maps.
+[tfc]Spy's disguise works well against OP4 players, since they can't see your name if they aim at you.
+[tfc]As an Engineer, don't bother repairing DOD player's armor, that's not gonna do much.
+[tfc]TFC melees might be slow, but they still deal decent damage.
+[tfc]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[tfc]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
+[tfc]The dispenser is the fastest and cheapest to build, but you deposit some of your armor and ammo into it upon building.
+[tfc]Dispenser explosion packs a big punch when it's filled with supplies. You can use it as a remote-controlled bomb.
+[tfc]Consider playing Engineer on DOD maps, which have long rounds and no pickups. Armor and ammo-making will be appreciated.
+[tfc]You will make a fall pain sound even when falling from a small height not enough to damage you.
+
+[dod]DOD players are the weakest, they're the equivalent of CS players, but with no armor.
+[dod]You don't have any armor mechanics. Using an armor charger would restore your stamina instead.
+[dod]Anything that's not a weapon is converted to random ammo for you.
+[dod]Not only you take more fall damage, shallow water doesn't break your fall either.
+[dod]Even though going prone lowers you, your height doesn't get smaller than crouch height.
+[dod]Rocket launchers are very ineffective against the TFC Demoman.
+[dod]The server has a dynamic sandbag system, meaning you can try mounting bipods on any ledges.
+[dod]Grenades are difficult to master, but are very strong.
+[dod]Rocket launchers have a very small blast radius, try to directly hit the enemy or right below their feet.
+[dod]The rifles kill almost anyone in just 1-3 hits.
+[dod]Nothing shreds enemies as fast as MG42, boasting the highest DPS on the server. Though it's the only MG that overheats.
+[dod]Your stamina is extremely limited, try to not jump or hipfire heavy machine guns very often.
+[dod]Your movement speed and health is about the same as an unarmored CS player.
+[dod]To determine your view angles when mounting a bipod, see where the edges of your screen were during mounting.
+[dod]Proning can make you harder to notice, or even make enemies think you're dead.
+[dod]You can't encounter dropped pistols. If someone from other game is using a pistol, it will become a random weapon.
+[dod]The British and the paratrooper weapons are exclusive to deathmatch and weapon conversions (for now!).
+[dod]Players from other games can see your hand signals and voice line gestures. A whole new layer to communication.
+[dod]Grenade packs will give you some grenades that depend on your nation.
+[dod]Pistols are pretty powerful against anyone. The small ammo supply is a downside though.
+[dod]DOD melees are fairly strong and will kill anyone in 2-3 hits.
+[dod]If you are lost on a DOD or a TFC map, say /goal to track where you need to go. The minimap also helps.
+[dod]If you are lost on a DOD or a TFC map, say /goal to track where you need to go. The minimap also helps.
+[dod]You have a chance to get insta-killed by any melee attack, be careful in close combat.
+[dod]You can get pushed by concussion grenades, but you are immune to the screen shake from them.
+[dod]Make sure to use cl_bulletejects 0 to avoid potential crashes when firing machine guns.
+[dod]Don't waste lots of stamina jumping on small ledges, double-duck whenever you can instead.
+[dod]Falling in deep water might still kill you. Try holding crouch+jump when falling to try and avoid the damage.
+[dod]Helmets don't provide any protection and are just cosmetical.
+[dod]Aiming down a sniper scope will override the CS flashbang. It's a bug, but unfixable.
+[dod]Go prone right after jumping to do a prone-jump. You can use it to mount MGs on windows or boxes.
+[dod]Rocket launchers are really bad.
+[dod]All DOD melees have the same stats, as well as inf/para variants of M1 carbine only have visual differences.
+[dod]Official TFC, and also most CS and DOD maps support the minimap feature.
+[dod]With stamina below 75% you will start heavily breathing, and below 50% makes you move slower and jump shorter.
+[dod]Once per life, DOD players can drop an ammo box that other games will see as random ammo as well.
+[dod]Depending on the map, you might play as a paratrooper variant of your team, or even as a British soldier.
+[dod]If your gun gets empty, you can still drop it for other games to pick up for ammo.
