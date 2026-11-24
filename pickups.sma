@@ -12,8 +12,11 @@ new g_cstrike;
 new g_tfc;
 new g_dod;
 new g_ricochet;
+new g_czeror;
 new g_map_owner;
+new g_table_game[MAX_GAMES];
 new g_deathmatch;
+new bool:g_coop;
 
 #include "pickups_gen"
 #include "pickups_ammo_gen"
@@ -25,6 +28,12 @@ new bool:g_entity_pickups[maxEntities];
 new g_pickup_modelindex[MAX_GAMES][maxEntities];
 new g_pickup_classname[MAX_GAMES][maxEntities][32];
 new Float:g_pickup_ignore[maxEntities][33];
+new bool:g_pickup_original[maxEntities];
+
+const maxCoopItems = 24;
+new g_coop_items[maxCoopItems][32];
+new g_num_coop_items;
+new g_collect_fwd;
 
 const maxWeaponsInCategory = 16;
 new g_modelindices[MAX_GAMES][MAX_CATEGORIES][maxWeaponsInCategory];
@@ -54,10 +63,31 @@ new g_ammo_offsets[MAX_GAMES];
 public plugin_precache() {
     register_plugin("Pickups", __DATE__, "GoldSrc.one");
     register_forward(FM_Spawn, "SpawnPost", 1);
+
+    new Float:coop;
+    global_get(glb_coop, coop);
+    g_coop = coop != 0.0;
+    if(g_coop)
+        g_collect_fwd = register_forward(FM_CreateNamedEntity, "CollectItemPost", 1);
+}
+
+public CollectItemPost(iClassname) {
+    new entity = get_orig_retval();
+    if(!entity || GetEntityOwner(entity) != GetEntityOwner(0))
+        return FMRES_IGNORED;
+
+    new classname[32];
+    fm_eng_get_string(iClassname, classname, 32);
+    if(IsItem(classname))
+        AddCoopItem(classname);
+    return FMRES_IGNORED;
 }
 
 new g_game;
 public plugin_init() {
+    if(g_coop)
+        unregister_forward(FM_CreateNamedEntity, g_collect_fwd, 1);
+
     register_forward(FM_AddToFullPack, "AddToFullPackPost", 1);
     register_forward(FM_Touch, "TouchPre", 0);
     register_forward(FM_CreateNamedEntity, "CreateNamedEntityPost", 1);
@@ -91,9 +121,25 @@ public plugin_init() {
         g_ammo_offsets[g_dod] = 281;
 
     g_ricochet = GetGameIndex("ricochet");
+    g_czeror = GetGameIndex("czeror");
+
+    for(new iGame = 0; iGame < GetNumGames(); iGame++) {
+        new configDir[32];
+        GetGameConfigDir(iGame, configDir, 32);
+        g_table_game[iGame] = GetGameIndex(configDir);
+        if(g_table_game[iGame] == -1)
+            g_table_game[iGame] = iGame;
+    }
 
     g_map_owner = GetEntityOwner(0);
     g_deathmatch = IsMapDeathmatch();
+    if(g_coop)
+        CollectCoopItems();
+
+    new numEntities = global_get(glb_maxEntities);
+    for(new entity = get_maxplayers() + 1; entity < numEntities; entity++)
+        if(pev_valid(entity) && !task_exists(entity))
+            set_task(0.0, "OnItemMaterialize", entity);
 
     for(new iGame = 0; iGame < GetNumGames(); iGame++) {
         g_game = iGame;
@@ -133,6 +179,10 @@ GetTfcModel(const classname[]) {
     if(equal(classname, "tf_weapon_railgun")) copy(model, 64, "models/p_9mmhandgun.mdl");
     if(equal(classname, "tf_weapon_caltropgrenade")) copy(model, 64, "models/caltrop.mdl");
     if(equal(classname, "tf_weapon_gasgrenade")) copy(model, 64, "models/spy_grenade.mdl");
+    if(equal(classname, "tf_weapon_axe")) copy(model, 64, "models/p_crowbar.mdl");
+    if(equal(classname, "tf_weapon_knife")) copy(model, 64, "models/p_knife.mdl");
+    if(equal(classname, "tf_weapon_spanner")) copy(model, 64, "models/p_spanner.mdl");
+    if(equal(classname, "tf_weapon_medikit")) copy(model, 64, "models/p_medkit.mdl");
     if(equal(classname, "item_cells")) copy(model, 64, "models/w_gaussammo.mdl");
     
     return model;
@@ -153,6 +203,38 @@ public PrecacheItems() {
         
     for(new iItem = 0; iItem < get_num_items(g_game); iItem++)
         PrecacheItem(get_item(g_game, iItem));
+
+    if(g_coop)
+        for(new iItem = 0; iItem < g_num_coop_items; iItem++)
+            PrecacheItem(g_coop_items[iItem]);
+}
+
+bool:IsCoopItem(const classname[]) {
+    for(new iItem = 0; iItem < g_num_coop_items; iItem++)
+        if(equal(g_coop_items[iItem], classname))
+            return true;
+    return false;
+}
+
+AddCoopItem(const classname[]) {
+    if(equal(classname, "item_generic") || IsCoopItem(classname))
+        return;
+
+    if(g_num_coop_items < maxCoopItems)
+        copy(g_coop_items[g_num_coop_items++], 31, classname);
+}
+
+CollectCoopItems() {
+    new classname[32];
+    new numEntities = global_get(glb_maxEntities);
+    for(new entity = get_maxplayers() + 1; entity < numEntities; entity++) {
+        if(!pev_valid(entity))
+            continue;
+
+        pev(entity, pev_classname, classname, 32);
+        if(IsItem(classname))
+            AddCoopItem(classname);
+    }
 }
 
 new bool:g_weapon_models_loaded = false;
@@ -256,7 +338,7 @@ GetTfcClass(player){
 }
 
 public AddToFullPackPost(es_handle, e, ent, host, hostflags, player, pSet[]) {
-    if(IsPickupNative(ent, host))
+    if(IsPickupNative(ent, host) || g_pickup_original[ent])
         return FMRES_HANDLED;
 
     new hostOwner = GetEntityOwner(host);
@@ -410,7 +492,12 @@ public Equip() {
     new playerOwner = GetEntityOwner(g_equip_player);
     new tfcClass = playerOwner == g_tfc ? GetTfcClass(g_equip_player) : -1;
     new classname[32];
-    copy(classname, 32, tfcClass != -1 ? g_tfc_classname[tfcClass][g_equip_item] :  g_pickup_classname[playerOwner][g_equip_item]);
+    if(g_pickup_original[g_equip_item]) {
+        pev(g_equip_item, pev_classname, classname, 32);
+        if(!IsCoopItem(classname))
+            return;
+    } else
+        copy(classname, 32, tfcClass != -1 ? g_tfc_classname[tfcClass][g_equip_item] :  g_pickup_classname[playerOwner][g_equip_item]);
     if(!classname[0])
         return;
 
@@ -602,21 +689,41 @@ public TouchPre(touched, other) {
     return FMRES_SUPERCEDE;
 }
 
+bool:is_melee(game, category) {
+    return bool:equal(get_game_category(game, category), "melee");
+}
+
+num_categories(game) {
+    new num = get_game_categories(game);
+    if(!g_coop && num && is_melee(game, num - 1))
+        num--;
+    return num;
+}
+
 get_analogous_category(from_game, const classname[], to_game) {
-    if(!get_game_categories(to_game))
+    new num_to = num_categories(to_game);
+    if(!num_to)
         return -1;
 
     new from_category, from_item;
-    if(find_weapon(from_game, classname, from_category, from_item))
-        for(new i = 0; i < get_game_categories(to_game); i++)
+    if(find_weapon(from_game, classname, from_category, from_item)) {
+        for(new i = 0; i < num_to; i++)
             if(equal(get_game_category(from_game, from_category), get_game_category(to_game, i)))
                 return i;
 
+        if(is_melee(from_game, from_category))
+            return -1;
+    }
+
+    new num_guns = is_melee(to_game, num_to - 1) ? num_to - 1 : num_to;
+    if(!num_guns)
+        return -1;
+
     new unmatched_categories[MAX_CATEGORIES];
     new num_unmatched = 0;
-    for(new i = 0; i < get_game_categories(to_game); i++) {
+    for(new i = 0; i < num_guns; i++) {
         new bool:matched = false;
-        for(new j = 0; j < get_game_categories(from_game); j++) {
+        for(new j = 0; j < num_categories(from_game); j++) {
             if(equal(get_game_category(to_game, i), get_game_category(from_game, j))) {
                 matched = true;
                 break;
@@ -631,7 +738,7 @@ get_analogous_category(from_game, const classname[], to_game) {
     if(num_unmatched > 0)
         return unmatched_categories[random(num_unmatched)];
 
-    return random(get_game_categories(to_game));
+    return random(num_guns);
 }
 
 get_1to1_mappings(const from_classname[], to_game, to_classname[], to_classname_len) {
@@ -664,7 +771,7 @@ get_1to1_mappings(const from_classname[], to_game, to_classname[], to_classname_
 bool:find_weapon(iGame, const classname[], &found_category, &found_item) {
     found_category = -1;
     found_item = -1;
-    for(new iCategory = 0; iCategory < get_game_categories(iGame); iCategory++) {
+    for(new iCategory = 0; iCategory < num_categories(iGame); iCategory++) {
         for(new iItem = 0; iItem < get_game_category_items(iGame, iCategory); iItem++) {
             if(equal(classname, get_game_category_item(iGame, iCategory, iItem))) {
                 found_category = iCategory;
@@ -858,6 +965,11 @@ bool:IsItem(const classname[]) {
 }
 
 PrepareItemPickup(entity, const classname[]) {
+    if(g_coop) {
+        g_pickup_original[entity] = true;
+        return;
+    }
+
     for(new iGame = 0; iGame < GetNumGames(); iGame++) {
         g_pickup_classname[iGame][entity] = "";
         g_pickup_modelindex[iGame][entity] = 0;
@@ -923,6 +1035,8 @@ PreparePickup(entity, const classname[]) {
             g_pickup_ignore[iEntity][iPlayer] = 0.0;
 
     new wbOwner = GetEntityOwner(entity);
+    if(wbOwner >= 0)
+        wbOwner = g_table_game[wbOwner];
 
     //don't eat the C4!
     if(wbOwner == g_cstrike) {
@@ -934,8 +1048,13 @@ PreparePickup(entity, const classname[]) {
     //don't eat the flag!
     if(wbOwner == g_tfc && equal(classname, "item_tfgoal"))
         return;
+    
+    //don't eat the setpiece!
+    if(wbOwner == g_czeror && equal(classname, "item_generic"))
+        return;
 
     g_entity_pickups[entity] = true;
+    g_pickup_original[entity] = false;
 
     //server_print("PreparePickup: %d %s", entity, classname);
 
@@ -954,11 +1073,20 @@ PreparePickup(entity, const classname[]) {
     for(new iGame = 0; iGame < GetNumGames(); iGame++) {
         if(iGame == g_tfc) {
             new bool:isGrenade = false;
+            new bool:isMelee = false;
             new oldCategory, oldItem;
-            if(find_weapon(wbOwner, classname, oldCategory, oldItem) && equal(get_game_category(wbOwner, oldCategory), "grenades"))
-                isGrenade = true;
+            if(find_weapon(wbOwner, classname, oldCategory, oldItem)) {
+                isGrenade = bool:equal(get_game_category(wbOwner, oldCategory), "grenades");
+                isMelee = is_melee(wbOwner, oldCategory);
+            }
 
             for(new iTfcClass = 0; iTfcClass < maxTfcClasses; iTfcClass++) {
+                if(isMelee) {
+                    copy(g_tfc_classname[iTfcClass][entity], 32, get_game_category_item(g_tfc, e_tfc_melee, iTfcClass));
+                    g_tfc_modelindex[iTfcClass][entity] = g_modelindices[g_tfc][e_tfc_melee][iTfcClass];
+                    continue;
+                }
+
                 new numGrenades = NumTfcGrenades(iTfcClass);
                 new tfcWeapon = isGrenade ? random(numGrenades) : (numGrenades + random(get_game_category_items(g_tfc, iTfcClass) - numGrenades));
                 copy(g_tfc_classname[iTfcClass][entity], 32, get_game_category_item(g_tfc, iTfcClass, tfcWeapon));

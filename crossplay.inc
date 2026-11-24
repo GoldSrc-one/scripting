@@ -22,6 +22,17 @@ native GetNumGames();
 native GetGameName(gameIndex, game[], gameLen);
 
 /**
+ * Get the gamedir whose crossplay.json config the game uses (a mod without its own entry uses its fallback_dir's, e.g. hldemo -> valve).
+ *
+ * @param gameIndex      Number between 0 and GetNumGames() - 1.
+ * @param dir            Output array.
+ * @param dirLen         Output array length.
+ *
+ * @return               Cells written.
+ */
+native GetGameConfigDir(gameIndex, dir[], dirLen);
+
+/**
  * Get game index by name (gamedir) or -1 if not found.
  * @param game           Game name (gamedir)
  *

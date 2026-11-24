@@ -6,15 +6,17 @@
         "snipers": ["weapon_crossbow"],
         "grenades": ["ammo_ARgrenades", "weapon_tripmine", "weapon_satchel", "weapon_handgrenade", "weapon_snark"],
         "launchers": ["weapon_rpg", "weapon_hornetgun"],
-        "energy": ["weapon_gauss", "weapon_egon"]
+        "energy": ["weapon_gauss", "weapon_egon"],
+        "melee": ["weapon_crowbar"]
     },
     "cstrike": {
         "pistols": ["weapon_usp", "weapon_fiveseven", "weapon_deagle", "weapon_p228", "weapon_glock18", "weapon_elite"],
         "shotguns": ["weapon_m3", "weapon_xm1014"],
         "smgs": ["weapon_mac10", "weapon_ump45", "weapon_p90", "weapon_mp5navy", "weapon_tmp"],
         "snipers": ["weapon_awp", "weapon_g3sg1", "weapon_scout", "weapon_sg550"],
-        "grenades": ["weapon_hegrenade", "weapon_flashbang"],
-        "rifles": ["weapon_ak47", "weapon_m249", "weapon_m4a1", "weapon_aug", "weapon_sg552", "weapon_galil", "weapon_famas"]
+        "grenades": ["weapon_hegrenade", "weapon_flashbang", "weapon_smokegrenade"],
+        "rifles": ["weapon_ak47", "weapon_m249", "weapon_m4a1", "weapon_aug", "weapon_sg552", "weapon_galil", "weapon_famas"],
+        "melee": ["weapon_knife"]
     },
     "gearbox": {
         "pistols": ["weapon_9mmhandgun", "weapon_357", "weapon_eagle"],
@@ -23,7 +25,8 @@
         "snipers": ["weapon_crossbow", "weapon_sniperrifle"],
         "grenades": ["ammo_ARgrenades", "weapon_tripmine", "weapon_satchel", "weapon_handgrenade", "weapon_snark"],
         "launchers": ["weapon_rpg", "weapon_hornetgun", "weapon_sporelauncher", "weapon_shockrifle"],
-        "energy": ["weapon_gauss", "weapon_egon", "weapon_displacer"]
+        "energy": ["weapon_gauss", "weapon_egon", "weapon_displacer"],
+        "melee": ["weapon_crowbar", "weapon_pipewrench", "weapon_knife"]
     },
     "dmc": {
         "shotguns": ["weapon_supershotgun"],
@@ -40,13 +43,15 @@
         "hwguy": ["tf_weapon_normalgrenade", "tf_weapon_mirvgrenade", "tf_weapon_shotgun", "tf_weapon_supershotgun", "tf_weapon_ac"],
         "pyro": ["tf_weapon_normalgrenade", "tf_weapon_napalmgrenade", "tf_weapon_shotgun", "tf_weapon_ic", "tf_weapon_flamethrower"],
         "spy": ["tf_weapon_normalgrenade", "tf_weapon_gasgrenade", "tf_weapon_tranq", "tf_weapon_supershotgun", "tf_weapon_ng"],
-        "engineer": ["tf_weapon_normalgrenade", "tf_weapon_empgrenade", "tf_weapon_railgun", "tf_weapon_supershotgun"]
+        "engineer": ["tf_weapon_normalgrenade", "tf_weapon_empgrenade", "tf_weapon_railgun", "tf_weapon_supershotgun"],
+        "melee": ["tf_weapon_axe", "tf_weapon_axe", "tf_weapon_axe", "tf_weapon_axe", "tf_weapon_medikit", "tf_weapon_axe", "tf_weapon_axe", "tf_weapon_knife", "tf_weapon_spanner"]
     },
     "dod": {
         "smgs": ["weapon_greasegun", "weapon_mp40", "weapon_mp44", "weapon_sten", "weapon_thompson"],
         "snipers": ["weapon_scopedenfield", "weapon_scopedfg42", "weapon_scopedkar", "weapon_spring"],
         "grenades": ["weapon_handgrenade", "weapon_stickgrenade"],
         "launchers": ["weapon_bazooka", "weapon_piat", "weapon_pschreck"],
-        "rifles": ["weapon_30cal", "weapon_bar", "weapon_bren", "weapon_enfield", "weapon_fg42", "weapon_garand", "weapon_k43", "weapon_kar", "weapon_m1carbine", "weapon_mg34", "weapon_mg42"]
+        "rifles": ["weapon_30cal", "weapon_bar", "weapon_bren", "weapon_enfield", "weapon_fg42", "weapon_garand", "weapon_k43", "weapon_kar", "weapon_m1carbine", "weapon_mg34", "weapon_mg42"],
+        "melee": ["weapon_amerknife", "weapon_gerknife", "weapon_spade"]
     }
 }
