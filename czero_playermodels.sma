@@ -1,25 +1,29 @@
 #include <amxmodx>
-#include <reapi>
 
 #include "crossplay"
 
 public plugin_init() {
     register_plugin("CZero PlayerModels", __DATE__, "GoldSrc.one");
-
-    RegisterHookChain(RG_CBasePlayer_SetClientUserInfoModel, "CBasePlayer_SetClientUserInfoModel");
 }
 
-public CBasePlayer_SetClientUserInfoModel(const this, infobuffer[], szNewModel[]) {
+public SetClientModel(playerIndex, model[], modelLen, callerGame) {
+    if(callerGame < 0)
+        return PLUGIN_CONTINUE;
+
     new game[64];
-    GetClientGame(this, game, 64);
+    GetClientGame(playerIndex, game, 64);
     if(!equal(game, "czero"))
-        return HC_CONTINUE;
+        return PLUGIN_CONTINUE;
 
-    if(equal(szNewModel, "terror") || equal(szNewModel, "leet") || equal(szNewModel, "arctic") || equal(szNewModel, "guerilla"))
-        SetHookChainArg(3, ATYPE_STRING, "militia");
+    if(equal(model, "terror") || equal(model, "leet") || equal(model, "arctic") || equal(model, "guerilla")) {
+        copy(model, modelLen, "militia");
+        return PLUGIN_HANDLED;
+    }
 
-    if(equal(szNewModel, "urban") || equal(szNewModel, "gsg9") || equal(szNewModel, "gign") || equal(szNewModel, "sas"))
-        SetHookChainArg(3, ATYPE_STRING, "spetsnaz");
+    if(equal(model, "urban") || equal(model, "gsg9") || equal(model, "gign") || equal(model, "sas")) {
+        copy(model, modelLen, "spetsnaz");
+        return PLUGIN_HANDLED;
+    }
 
-    return HC_CONTINUE;
+    return PLUGIN_CONTINUE;
 }

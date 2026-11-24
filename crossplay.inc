@@ -189,3 +189,16 @@ forward GiveTFAmmo(playerIndex, shells, nails, rockets, cells);
  * @param entity        The info_target entity
  */
 forward TargetUse(entity, activator, caller, USE_TYPE:useType, float:value);
+
+/**
+ * Called when a game dll (or the player's own setinfo) sets a player's "model" info key,
+ * before crossplay validates it.
+ * Write a different model into model and return PLUGIN_HANDLED to set that one instead.
+ * Return PLUGIN_CONTINUE to keep the original.
+ *
+ * @param playerIndex	 Number between 1 and 32 inclusive.
+ * @param model          The model being set.
+ * @param modelLen       Maximum length of model.
+ * @param callerGame     Index of the game dll setting it, -1 outside any game dll.
+ */
+forward SetClientModel(playerIndex, model[], modelLen, callerGame);
