@@ -2,6 +2,7 @@
 #include <fakemeta>
 
 #include "crossplay"
+#include "vote"
 
 new g_bots_max;
 new g_bot_carry;
@@ -19,8 +20,6 @@ new bool:g_deathmatch = true;
 new g_mapOwner = -1;
 
 const g_bots_think_task = 1;
-const g_vote_menu_task = 100;
-const g_vote_action_task = 200;
 // Seconds a bot is left alone before a team kick: lets the join finish and caps churn
 // when a game puts bots on the wrong side anyway.
 const g_team_kick_grace = 30;
@@ -117,114 +116,6 @@ public plugin_cfg() {
         for(new iGame = 0; iGame < MAX_GAMES; iGame++)
             g_ratios[iGame] /= ratioSum;
     }
-}
-
-stock bool:FALSE = false;
-#define ANNOUNCE(%0,%1,%2) \
-do { \
-    new player_name[64];\
-    get_user_name(%0, player_name, 64);\
-    log_message(%1, player_name, %2);\
-    client_print(0, print_chat, %1, player_name, %2);\
-} while(FALSE)
-
-new g_voting = false;
-new g_voters = 0;
-new g_voteYes = 0;
-new g_voteNo = 0;
-new g_voteMenu = 0;
-new g_voteAction[32];
-new g_votePlayerId = 0;
-new g_voteValue = 0;
-
-const maxBans = 32;
-new g_voteBanIDs[maxBans];
-new Float:g_voteBanTimes[maxBans];
-
-public vote_menu(player_id, menuTitle[], action[32]) {
-    if(g_voting) {
-        client_print(player_id, print_chat, "Cannot vote right now!");
-        return;
-    }
-
-    new userid =  get_user_userid(player_id);
-    new Float:time = get_gametime();
-    for(new i = 0; i < maxBans; i++) {
-        if(g_voteBanTimes[i] < time)
-            break;
-
-        if(g_voteBanIDs[i] == userid) {
-            client_print(player_id, print_chat, "You cannot vote in next %.0f seconds!", g_voteBanTimes[i] - time);
-            return;
-        }
-    }
-
-    new menu = menu_create(menuTitle, "vote_menu_handler");
-    menu_additem(menu, "Yes do it!");
-    menu_additem(menu, "No don't do it!");
-
-    g_voting = true;
-    g_voters = 0;
-    g_voteNo = 0;
-    g_voteYes = 0;
-    g_voteMenu = menu;
-    g_voteAction = action;
-    g_votePlayerId = player_id;
-
-    for(new i = 1; i <= get_maxplayers(); i++) {
-        if(!is_user_connected(i) || is_user_bot(i) || is_user_hltv(i))
-            continue;
-
-        if(i != player_id) {
-            menu_display(i, menu);
-            set_task(10.0, "vote_menu_cancel", g_vote_menu_task + i);
-        }
-
-        g_voters++;
-    }
-
-    if(g_voters > 1) {
-        client_print(player_id, print_chat, "You have started a vote.");
-    }
-
-    vote_menu_handler(player_id, menu, 0);
-}
-
-public vote_menu_handler(player_id, menu, item) {
-    remove_task(g_vote_menu_task + player_id);
-
-    if(item == 0) {
-        g_voteYes++;
-    }
-    if(item == 1) {
-        g_voteNo++;
-    }
-    g_voters--;
-
-    if(g_voters != 0)
-        return PLUGIN_HANDLED;
-
-    g_voting = false;
-    menu_destroy(menu);
-
-    if(g_voteYes <= g_voteNo) {
-        client_print(g_votePlayerId, print_chat, "The vote failed, you will not be able to vote again for the next 5 minutes.");
-        for(new i = 1; i < maxBans; i++) {
-            g_voteBanIDs[i] = g_voteBanIDs[i - 1];
-            g_voteBanTimes[i] = g_voteBanTimes[i - 1];
-        }
-        g_voteBanIDs[0] = get_user_userid(g_votePlayerId);
-        g_voteBanTimes[0] = get_gametime() + 300.0;
-        return PLUGIN_HANDLED;
-    }
-
-    set_task(0.0, g_voteAction, g_vote_action_task);
-    return PLUGIN_HANDLED;
-}
-
-public vote_menu_cancel(task_id) {
-    show_menu(task_id - g_vote_menu_task, 0, "^n", 1 );
-    vote_menu_handler(task_id - g_vote_menu_task, g_voteMenu, MENU_EXIT);
 }
 
 bool:getGameAbbr(iGame, gameAbbr[16]) {
