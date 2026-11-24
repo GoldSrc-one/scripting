@@ -4,7 +4,7 @@
 #include "crossplay"
 
 new g_bots_max;
-new g_bots_nogoal;
+new g_bot_carry;
 new g_bot_difficulty;
 new g_bot_melee;
 new g_bot_brain;
@@ -15,7 +15,6 @@ new g_dod = -1;
 new g_difficulties[][] = {"Easy", "Normal", "Hard", "Expert"}
 new Float:g_ratios[MAX_GAMES];
 new g_teams[MAX_GAMES];
-new bool:g_nogoal = false;
 new bool:g_deathmatch = true;
 new g_mapOwner = -1;
 
@@ -35,7 +34,6 @@ public plugin_precache() {
     register_plugin("CrossBot Menu", __DATE__, "GoldSrc.one");
 
     g_bots_max = register_cvar("bots_max", "8");
-    g_bots_nogoal = register_cvar("bots_nogoal", "0");
 }
 
 public plugin_init() {
@@ -57,6 +55,9 @@ public plugin_init() {
     g_bot_melee = get_cvar_pointer("crossbot_melee_only");
     if(!g_bot_melee)
         g_bot_melee = register_cvar("crossbot_melee_only", "0");
+    g_bot_carry = get_cvar_pointer("crossbot_carry");
+    if(!g_bot_carry)
+        g_bot_carry = register_cvar("crossbot_carry", "1");
     g_bot_brain = get_cvar_pointer("crossbot_brain");
     if(!g_bot_brain)
         g_bot_brain = register_cvar("crossbot_brain", "0");
@@ -116,8 +117,6 @@ public plugin_cfg() {
         for(new iGame = 0; iGame < MAX_GAMES; iGame++)
             g_ratios[iGame] /= ratioSum;
     }
-
-    g_nogoal = get_pcvar_num(g_bots_nogoal) != 0;
 }
 
 stock bool:FALSE = false;
@@ -279,7 +278,7 @@ public bots_menu(player_id) {
     format(changeBotTeams, 64, "Change bot teams (now: %s)", getTeamsString(g_teams));
     menu_additem(menu, changeBotTeams);
     new changeBotNoGoal[64];
-    format(changeBotNoGoal, 64, "%s bots picking up bombs and flags", g_nogoal ? "Allow" : "Prevent");
+    format(changeBotNoGoal, 64, "%s bots picking up bombs and flags", get_pcvar_num(g_bot_carry) ? "Prevent" : "Allow");
     menu_additem(menu, changeBotNoGoal);
     new melee[64];
     format(melee, 64, "Melee only (now: %s)", get_pcvar_num(g_bot_melee) ? "On" : "Off");
@@ -348,7 +347,7 @@ public bots_menu_handler(player_id, menu, item) {
         new playerName[64];
         get_user_name(player_id, playerName, 64);
         new menuTitle[256];
-        format(menuTitle, 256, "%s bots picking up bombs and flags? %s has started the vote.", g_nogoal ? "Allow" : "Prevent", playerName);
+        format(menuTitle, 256, "%s bots picking up bombs and flags? %s has started the vote.", get_pcvar_num(g_bot_carry) ? "Prevent" : "Allow", playerName);
         vote_menu(player_id, menuTitle, "toggle_nogoal");
     }
     if(item == 6) {
@@ -537,8 +536,9 @@ public change_bot_teams() {
 }
 
 public toggle_nogoal() {
-    ANNOUNCE(g_votePlayerId, "%s has %s bots picking up bombs and flags.", g_nogoal ? "allowed" : "prevented");
-    g_nogoal = !g_nogoal;
+    new carry = !get_pcvar_num(g_bot_carry);
+    ANNOUNCE(g_votePlayerId, "%s has %s bots picking up bombs and flags.", carry ? "allowed" : "prevented");
+    set_pcvar_num(g_bot_carry, carry);
 }
 
 public toggle_melee() {
@@ -744,7 +744,7 @@ public TouchPre(touched, other) {
 
     IgnoreDodBreakable(touched, other);
 
-    if(!g_nogoal)
+    if(get_pcvar_num(g_bot_carry))
         return FMRES_IGNORED;
 
     if(!is_user_bot(other))
@@ -777,7 +777,7 @@ public TouchPost(touched, other) {
 }
 
 public SetModelPost(entity, const model[]) {
-    if(!g_nogoal)
+    if(get_pcvar_num(g_bot_carry))
         return FMRES_IGNORED;
 
     new classname[32];
