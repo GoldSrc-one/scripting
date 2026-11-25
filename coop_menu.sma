@@ -39,6 +39,12 @@ new g_chapterMaps[][] = {
     "hldemo1"
 };
 
+new g_skills[][] = {"Easy", "Medium", "Hard"};
+
+get_skill() {
+    return clamp(get_cvar_num("skill"), 1, 3);
+}
+
 public plugin_init() {
     register_plugin("Coop Menu", __DATE__, "GoldSrc.one");
 
@@ -52,16 +58,12 @@ bool:is_admin(player_id) {
 }
 
 public coop_menu(player_id) {
-    new Float:coop;
-    global_get(glb_coop, coop);
-    if(coop == 0.0) {
-        client_print(player_id, print_chat, "The coop menu only works on coop maps.");
-        return PLUGIN_HANDLED;
-    }
-
     new menu = menu_create("Coop menu", "coop_menu_handler");
     menu_additem(menu, "Teleport to player");
     menu_additem(menu, "Change level");
+    new skill[32];
+    format(skill, 31, "Change skill (now: %s)", g_skills[get_skill() - 1]);
+    menu_additem(menu, skill);
     if(is_admin(player_id))
         menu_additem(menu, get_cvar_num("sv_cheats") ? "Cheats: on" : "Cheats: off");
     menu_display(player_id, menu);
@@ -74,7 +76,9 @@ public coop_menu_handler(player_id, menu, item) {
         teleport_menu(player_id);
     if(item == 1)
         games_menu(player_id);
-    if(item == 2 && is_admin(player_id)) {
+    if(item == 2)
+        skill_menu(player_id);
+    if(item == 3 && is_admin(player_id)) {
         new cheats = !get_cvar_num("sv_cheats");
         set_cvar_num("sv_cheats", cheats);
         ANNOUNCE(player_id, "%s has %s cheats", cheats ? "enabled" : "disabled");
@@ -218,4 +222,33 @@ change_level_vote(player_id, chapter) {
 public change_level() {
     ANNOUNCE(g_votePlayerId, "%s has changed the level to %s", g_chapterNames[g_voteValue]);
     server_cmd("changelevel %s", g_chapterMaps[g_voteValue]);
+}
+
+skill_menu(player_id) {
+    new menu = menu_create("Change skill", "skill_menu_handler");
+    for(new i = 0; i < sizeof(g_skills); i++)
+        menu_additem(menu, g_skills[i]);
+    submenu_display(player_id, menu);
+}
+
+public skill_menu_handler(player_id, menu, item) {
+    menu_destroy(menu);
+    if(item < 0) {
+        if(item == MENU_EXIT)
+            coop_menu(player_id);
+        return PLUGIN_HANDLED;
+    }
+
+    new playerName[64];
+    get_user_name(player_id, playerName, 64);
+    new menuTitle[256];
+    format(menuTitle, 256, "Change skill to %s (now %s)? %s has started the vote.", g_skills[item], g_skills[get_skill() - 1], playerName);
+    g_voteValue = item + 1;
+    vote_menu(player_id, menuTitle, "change_skill");
+    return PLUGIN_HANDLED;
+}
+
+public change_skill() {
+    ANNOUNCE(g_votePlayerId, "%s has changed the skill to %s, it will take effect after a level change", g_skills[g_voteValue - 1]);
+    set_cvar_num("skill", g_voteValue);
 }
