@@ -127,6 +127,8 @@ public plugin_init() {
         new configDir[32];
         GetGameConfigDir(iGame, configDir, 32);
         g_table_game[iGame] = GetGameIndex(configDir);
+        if(equal(configDir, "bshift"))
+            g_table_game[iGame] = g_valve;
         if(g_table_game[iGame] == -1)
             g_table_game[iGame] = iGame;
     }
