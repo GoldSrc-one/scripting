@@ -607,6 +607,42 @@ public Equip() {
     g_equip_delete |= give_item_times(classname, times);
 }
 
+new g_split_weaponbox;
+public SplitMapWeaponbox() {
+    //CWeaponBox::m_rgiszAmmo, m_rgAmmo
+    new iszOffset = g_table_game[GetEntityOwner(g_split_weaponbox)] == g_gearbox ? 31 : 27;
+    new countOffset = iszOffset + 32;
+
+    new names[][] = {"9mm", "357", "buckshot", "ARgrenades", "rockets", "bolts", "uranium", "Hand Grenade", "Satchel Charge", "Trip Mine", "Snarks"};
+    new classnames[][] = {"ammo_9mmclip", "ammo_357", "ammo_buckshot", "ammo_ARgrenades", "ammo_rpgclip", "ammo_crossbow", "ammo_gaussclip", "weapon_handgrenade", "weapon_satchel", "weapon_tripmine", "weapon_snark"};
+    new perPickup[] = {17, 6, 12, 2, 1, 5, 20, 5, 1, 1, 5};
+
+    new Float:origin[3];
+    pev(g_split_weaponbox, pev_origin, origin);
+    for(new iSlot = 0; iSlot < 32; iSlot++) {
+        new isz = get_pdata_int(g_split_weaponbox, iszOffset + iSlot);
+        new count = get_pdata_int(g_split_weaponbox, countOffset + iSlot);
+        if(!isz || count <= 0)
+            continue;
+
+        new name[32];
+        fm_eng_get_string(isz, name, 32);
+        for(new i = 0; i < sizeof names; i++) {
+            if(!equal(name, names[i]))
+                continue;
+
+            for(new n = max(1, (count + perPickup[i] / 2) / perPickup[i]); n > 0; n--) {
+                new item = fm_create_entity(classnames[i]);
+                set_pev(item, pev_spawnflags, SF_NORESPAWN);
+                engfunc(EngFunc_SetOrigin, item, origin);
+                fm_DispatchSpawn(item);
+                set_task(0.0, "OnItemMaterialize", item);
+            }
+        }
+    }
+    fm_remove_entity(g_split_weaponbox);
+}
+
 public DeleteWeaponbox() {
     unset_entity_pickup(g_equip_item);
 
@@ -888,6 +924,16 @@ public OnItemMaterialize(entity) {
 
     new classname[32];
     pev(entity, pev_classname, classname, 32);
+    //map-placed weaponbox entity
+    if(equal(classname, "weaponbox") && !pev(entity, pev_owner)) {
+        new game = g_table_game[GetEntityOwner(entity)];
+        if(game != g_valve && game != g_gearbox)
+            return;
+
+        g_split_weaponbox = entity;
+        GameContext(GetEntityOwner(entity), "SplitMapWeaponbox");
+        return;
+    }
     if(contain(classname, "ammo_") != 0 && contain(classname, "item_") != 0 && contain(classname, "weapon_") != 0)
         return;
     
