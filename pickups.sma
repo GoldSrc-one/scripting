@@ -217,7 +217,7 @@ bool:IsCoopItem(const classname[]) {
 }
 
 AddCoopItem(const classname[]) {
-    if(equal(classname, "item_generic") || IsCoopItem(classname))
+    if(equal(classname, "item_generic") || equal(classname, "item_sodacan") || IsCoopItem(classname))
         return;
 
     if(g_num_coop_items < maxCoopItems)
