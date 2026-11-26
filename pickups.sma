@@ -657,9 +657,43 @@ public DeleteWeaponbox() {
     return equal(model, "models/w_kevlar.mdl") || equal(model, "models/w_assault.mdl");
 }*/
 
+bool:IsStoryItem(item) {
+    if(pev(item, pev_solid) != SOLID_TRIGGER)
+        return false;
+
+    new target[2];
+    pev(item, pev_target, target, 1);
+    if(!target[0])
+        return false;
+
+    if(GetEntityOwner(item) != g_map_owner)
+        return false;
+
+    new classname[32];
+    pev(item, pev_classname, classname, 32);
+    return IsItem(classname);
+}
+
+public FireStoryItem() {
+    new item = g_equip_item;
+    new target[32];
+    pev(item, pev_target, target, 32);
+    new entity = 0;
+    while((entity = engfunc(EngFunc_FindEntityByString, entity, "targetname", target)))
+        dllfunc(DLLFunc_Use, entity, item);
+
+    set_pev(item, pev_flags, pev(item, pev_flags) | FL_KILLME);
+    g_equip_delete = false;
+}
+
 public TouchPre(touched, other) {
-    new isNative = IsPickupNative(touched, other);
-    new canTouch = is_user_alive(other) && !(pev(touched, pev_effects) & EF_NODRAW);
+    new bool:canTouch = is_user_alive(other) && !(pev(touched, pev_effects) & EF_NODRAW);
+    if(!canTouch)
+        return FMRES_IGNORED;
+
+    new bool:isNative = IsPickupNative(touched, other);
+    new bool:isStoryItem = g_coop && IsStoryItem(touched);
+
     //respawn armoury on deathmatch maps
     /*if(isNative && canTouch && g_map_owner != g_cstrike) {
         new classname[32];
@@ -669,7 +703,8 @@ public TouchPre(touched, other) {
             set_task(IsArmouryItem(touched) ? 30.0 : 20.0, "Respawn", touched);
         }
     }*/
-    if(isNative || !canTouch) {
+
+    if(isNative && !isStoryItem) {
         return FMRES_IGNORED;
     }
 
@@ -683,6 +718,12 @@ public TouchPre(touched, other) {
     g_equip_delete = false;
     new playerOwner = GetEntityOwner(g_equip_player);
     GameContext(playerOwner, "Equip");
+
+    if(isStoryItem) {
+        GameContext(GetEntityOwner(g_equip_item), "FireStoryItem");
+        return FMRES_SUPERCEDE;
+    }
+
     if(g_equip_delete && pev_valid(g_equip_item))
         GameContext(GetEntityOwner(g_equip_item), "DeleteWeaponbox");
 
