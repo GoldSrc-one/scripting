@@ -46,8 +46,11 @@ get_skill() {
     return clamp(get_cvar_num("skill"), 1, 3);
 }
 
-// Spawnable monsters: placed in the level or precached (monstermaker, osprey grunts, ...), probed in plugin_init.
-const maxMonsters = 64;
+// Spawnable monsters: the lines of monsters.txt (game/classname, every game dll's monster_* exports, sorted by
+// classname) whose game is loaded and whose resources are all precached, probed in load_monsters.
+const maxMonsters = 256;
+new g_monsterNames[maxMonsters][64]; // game/classname
+new g_monsterGames[maxMonsters];
 new g_monsters[maxMonsters][32];
 new g_monsterModels[maxMonsters][64];
 // crossplay leaves the game's model name in pev_model, precached under another path: reuse the index instead
@@ -55,7 +58,6 @@ new g_monsterModelIndexes[maxMonsters];
 new Float:g_monsterMins[maxMonsters][3];
 new Float:g_monsterMaxs[maxMonsters][3];
 new g_numMonsters = 0;
-new g_collectCreate;
 
 // weapons(Choices) of valve.fgd/gearbox.fgd: classname, pev_weapons, name. A classname's rows are contiguous, the
 // first is the default. Left out: 0 where Spawn replaces it (medic, male assassin), shocktrooper (Spawn forces 3).
@@ -105,80 +107,72 @@ new g_heldButtons[33];
 new Float:g_placeOrigin[33][3];
 new bool:g_placeValid[33];
 
-public plugin_precache() {
-    // UTIL_PrecacheOther (monstermaker, osprey, ...) goes through CREATE_NAMED_ENTITY; placed ones: collect_existing
-    g_collectCreate = register_forward(FM_CreateNamedEntity, "collect_create");
-}
-
-// Placed monsters, also on a revisited level: restored from the save (the classname export + Restore), they never
-// pass through CREATE_NAMED_ENTITY or Spawn. The restore is done by plugin_init.
-collect_existing() {
-    new classname[32];
-    new maxEntities = global_get(glb_maxEntities);
-    for(new ent = get_maxplayers() + 1; ent < maxEntities; ent++) {
-        if(!pev_valid(ent))
-            continue;
-
-        pev(ent, pev_classname, classname, 31);
-        collect_monster(classname);
-    }
-}
-
-public collect_create(iszClassname) {
-    new classname[32];
-    engfunc(EngFunc_SzFromIndex, iszClassname, classname, 31);
-    collect_monster(classname);
-    return FMRES_IGNORED;
-}
-
-collect_monster(classname[]) {
-    // generic/furniture need a model keyvalue
-    if(!equal(classname, "monster_", 8) || equal(classname, "monster_generic") || equal(classname, "monster_furniture") || g_numMonsters == maxMonsters)
-        return;
-
-    for(new i = 0; i < g_numMonsters; i++)
-        if(equal(g_monsters[i], classname))
-            return;
-
-    copy(g_monsters[g_numMonsters++], 31, classname);
-}
-
-// from AMXX crossplay would create it in some default game; use the map owner's
+// Created and spawned in the monster's game: from AMXX crossplay would create it in some default game, and from
+// another game's context (CmdStart runs in the player's) crossplay refuses the Spawn. weapons -1: leave pev_weapons.
 new g_createClassname[32];
-create_monster(monster) {
+new Float:g_createOrigin[3];
+new Float:g_createAngles[3];
+new g_createWeapons;
+spawn_monster(monster, const Float:origin[3], const Float:angles[3], weapons) {
     copy(g_createClassname, 31, g_monsters[monster]);
-    return GameContext(GetEntityOwner(0), "create_in_context");
+    g_createOrigin = origin;
+    g_createAngles = angles;
+    g_createWeapons = weapons;
+    return GameContext(g_monsterGames[monster], "spawn_in_context");
 }
 
-public create_in_context() {
-    return engfunc(EngFunc_CreateNamedEntity, engfunc(EngFunc_AllocString, g_createClassname));
+public spawn_in_context() {
+    new ent = engfunc(EngFunc_CreateNamedEntity, engfunc(EngFunc_AllocString, g_createClassname));
+    if(!pev_valid(ent))
+        return 0;
+
+    engfunc(EngFunc_SetOrigin, ent, g_createOrigin);
+    set_pev(ent, pev_angles, g_createAngles);
+    if(g_createWeapons >= 0)
+        set_pev(ent, pev_weapons, g_createWeapons);
+    dllfunc(DLLFunc_Spawn, ent);
+    return ent;
 }
 
-// Still loading here (ServerActivate_Post), so whatever the probe precaches is allowed; read its model and bbox.
-probe_monsters() {
-    SortStrings(g_monsters, g_numMonsters);
-    new num = 0;
-    for(new i = 0; i < g_numMonsters; i++) {
-        new ent = create_monster(i);
-        if(!pev_valid(ent))
+// After the load: IsPrecached first, so the probe's Spawn can't precache (Host_Error); read its model and bbox.
+public load_monsters() {
+    new f = fopen("monsters.txt", "rt");
+    if(!f) {
+        log_amx("monsters.txt not found");
+        return;
+    }
+
+    new line[64], game[32];
+    while(!feof(f) && g_numMonsters < maxMonsters) {
+        fgets(f, line, 63);
+        trim(line);
+        new slash = contain(line, "/");
+        if(slash <= 0)
             continue;
 
-        dllfunc(DLLFunc_Spawn, ent);
-        if(pev_valid(ent) && (pev(ent, pev_flags) & (FL_MONSTER | FL_KILLME)) == FL_MONSTER) {
-            copy(g_monsters[num], 31, g_monsters[i]);
+        new num = g_numMonsters;
+        copy(game, min(slash, 31), line);
+        copy(g_monsters[num], 31, line[slash + 1]);
+        g_monsterGames[num] = GetGameIndex(game);
+        if(g_monsterGames[num] < 0 || !IsPrecached(g_monsterGames[num], g_monsters[num]))
+            continue;
+
+        new ent = spawn_monster(num, Float:{0.0, 0.0, 0.0}, Float:{0.0, 0.0, 0.0}, -1);
+        if(pev_valid(ent) &&(pev(ent, pev_flags) & (FL_MONSTER | FL_KILLME)) == FL_MONSTER) {
+            copy(g_monsterNames[num], 63, line);
             pev(ent, pev_model, g_monsterModels[num], 63);
             g_monsterModelIndexes[num] = pev(ent, pev_modelindex);
             pev(ent, pev_mins, g_monsterMins[num]);
             pev(ent, pev_maxs, g_monsterMaxs[num]);
             if(g_monsterModelIndexes[num]) {
                 probe_weapons(num);
-                num++;
+                g_numMonsters++;
             }
         }
         if(pev_valid(ent))
             remove_monster(ent);
     }
-    g_numMonsters = num;
+    fclose(f);
 }
 
 probe_weapons(monster) {
@@ -189,12 +183,7 @@ probe_weapons(monster) {
 
         if(!g_choiceCount[monster]++)
             g_choiceFirst[monster] = row;
-        new ent = create_monster(monster);
-        if(!pev_valid(ent))
-            continue;
-
-        set_pev(ent, pev_weapons, str_to_num(g_weaponChoices[row][1]));
-        dllfunc(DLLFunc_Spawn, ent);
+        new ent = spawn_monster(monster, Float:{0.0, 0.0, 0.0}, Float:{0.0, 0.0, 0.0}, str_to_num(g_weaponChoices[row][1]));
         if(pev_valid(ent)) {
             g_choiceBody[row] = pev(ent, pev_body);
             g_choiceSkin[row] = pev(ent, pev_skin);
@@ -234,9 +223,7 @@ public plugin_init() {
     g_aimHud = CreateHudSyncObj();
     set_task(0.2, "show_aimed_monster", _, _, _, "b");
 
-    unregister_forward(FM_CreateNamedEntity, g_collectCreate);
-    collect_existing();
-    probe_monsters();
+    set_task(0.0, "load_monsters");
 }
 
 public client_disconnected(player_id) {
@@ -594,12 +581,12 @@ spawn_menu(player_id, page) {
     for(new i = 0; i < g_numMonsters; i++) {
         new row = choice_row(player_id, i);
         if(row < 0) {
-            menu_additem(menu, g_monsters[i]);
+            menu_additem(menu, g_monsterNames[i]);
             continue;
         }
 
-        new name[64];
-        format(name, 63, "%s (%s)", g_monsters[i], g_weaponChoices[row][2]);
+        new name[96];
+        format(name, 95, "%s (%s)", g_monsterNames[i], g_weaponChoices[row][2]);
         menu_additem(menu, name);
     }
     menu_setprop(menu, MPROP_EXITNAME, "Back");
@@ -720,15 +707,10 @@ public cmd_start_pre(player_id, uc) {
     set_pev(preview, pev_effects, 0);
 
     if(pressed & IN_ATTACK) {
-        new ent = create_monster(monster);
+        new row = choice_row(player_id, monster);
+        new ent = spawn_monster(monster, g_placeOrigin[player_id], angles, row >= 0 ? str_to_num(g_weaponChoices[row][1]) : -1);
         if(pev_valid(ent)) {
-            engfunc(EngFunc_SetOrigin, ent, g_placeOrigin[player_id]);
-            set_pev(ent, pev_angles, angles);
-            new row = choice_row(player_id, monster);
-            if(row >= 0)
-                set_pev(ent, pev_weapons, str_to_num(g_weaponChoices[row][1]));
-            dllfunc(DLLFunc_Spawn, ent);
-            client_print(player_id, print_chat, "spawned %s %d", g_monsters[monster], ent);
+            client_print(player_id, print_chat, "spawned %s %d", g_monsterNames[monster], ent);
         }
         stop_placing(player_id);
     }
