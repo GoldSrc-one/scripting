@@ -148,6 +148,18 @@ native GetClientGame(clientIndex, game[], gameLen);
 native GetGameModelIndex(gameIndex, const model[], &bodyOffset = 0, &sequenceOffset = 0);
 
 /**
+ * Are all resources used by this entity already precached?
+ * Can we spawn this entity without crashing the server?
+ *
+ * @param gameIndex      Number between 0 and GetNumGames() - 1.
+ * @param classname      Entity classname in that game.
+ *
+ * @return               True if every model, sound and event it precaches is already precached,
+ *                       false otherwise or for an unknown classname.
+ */
+native bool:IsPrecached(gameIndex, const classname[]);
+
+/**
  * Set DoD GamePlayRules (gameplay_rules_t) bool 
  *
  * @param offset         Byte offset into gameplay_rules_t. 
