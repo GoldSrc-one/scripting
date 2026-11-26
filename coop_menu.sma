@@ -1,6 +1,7 @@
 #include <amxmodx>
 #include <fakemeta>
 
+#include "crossplay"
 #include "vote"
 
 new g_games[][] = {"Half-Life", "Opposing Force", "Blue Shift", "Uplink"};
@@ -45,12 +46,202 @@ get_skill() {
     return clamp(get_cvar_num("skill"), 1, 3);
 }
 
+// Spawnable monsters: placed in the level or precached (monstermaker, osprey grunts, ...), probed in plugin_init.
+const maxMonsters = 64;
+new g_monsters[maxMonsters][32];
+new g_monsterModels[maxMonsters][64];
+// crossplay leaves the game's model name in pev_model, precached under another path: reuse the index instead
+new g_monsterModelIndexes[maxMonsters];
+new Float:g_monsterMins[maxMonsters][3];
+new Float:g_monsterMaxs[maxMonsters][3];
+new g_numMonsters = 0;
+new g_collectCreate;
+
+// weapons(Choices) of valve.fgd/gearbox.fgd: classname, pev_weapons, name. A classname's rows are contiguous, the
+// first is the default. Left out: 0 where Spawn replaces it (medic, male assassin), shocktrooper (Spawn forces 3).
+new const g_weaponChoices[][][] = {
+    {"monster_human_grunt", "3", "9mmAR + HG"},
+    {"monster_human_grunt", "1", "9mmAR"},
+    {"monster_human_grunt", "5", "9mmAR + GL"},
+    {"monster_human_grunt", "8", "Shotgun"},
+    {"monster_human_grunt", "10", "Shotgun + HG"},
+    {"monster_human_grunt_ally", "3", "9mmAR + HG"},
+    {"monster_human_grunt_ally", "0", "None"},
+    {"monster_human_grunt_ally", "1", "9mmAR"},
+    {"monster_human_grunt_ally", "5", "9mmAR + GL"},
+    {"monster_human_grunt_ally", "8", "Shotgun"},
+    {"monster_human_grunt_ally", "10", "Shotgun + HG"},
+    {"monster_human_grunt_ally", "16", "Saw"},
+    {"monster_human_medic_ally", "2", "9mm Handgun"},
+    {"monster_human_medic_ally", "1", "Desert Eagle"},
+    {"monster_human_medic_ally", "4", "Hypodermic Needle"},
+    {"monster_human_torch_ally", "1", "Desert Eagle"},
+    {"monster_human_torch_ally", "2", "Blow Torch"},
+    {"monster_male_assassin", "3", "9mmAR + HG"},
+    {"monster_male_assassin", "1", "9mmAR"},
+    {"monster_male_assassin", "5", "9mmAR + GL"},
+    {"monster_male_assassin", "8", "Sniper Rifle"}
+};
+new g_choiceFirst[maxMonsters];
+new g_choiceCount[maxMonsters];
+// Spawn sets the bodygroups from pev_weapons; the preview copies what the probe got
+new g_choiceBody[sizeof(g_weaponChoices)];
+new g_choiceSkin[sizeof(g_weaponChoices)];
+new g_choice[33][maxMonsters]; // per player, the offset from g_choiceFirst
+
+new g_cvarMonsters;
+new bool:g_paused = false;
+
+new g_castTeams[] = {1, 2, 0};
+new g_teamNames[][] = {"default", "friend", "enemy"}; // by pev_team
+new g_aimHud;
+
+// placing mode, per player
+new g_placing[33] = {-1, ...};
+new g_preview[33];
+new Float:g_yaw[33];
+new g_oldButtons[33];
+new g_heldButtons[33];
+new Float:g_placeOrigin[33][3];
+new bool:g_placeValid[33];
+
+public plugin_precache() {
+    // UTIL_PrecacheOther (monstermaker, osprey, ...) goes through CREATE_NAMED_ENTITY; placed ones: collect_existing
+    g_collectCreate = register_forward(FM_CreateNamedEntity, "collect_create");
+}
+
+// Placed monsters, also on a revisited level: restored from the save (the classname export + Restore), they never
+// pass through CREATE_NAMED_ENTITY or Spawn. The restore is done by plugin_init.
+collect_existing() {
+    new classname[32];
+    new maxEntities = global_get(glb_maxEntities);
+    for(new ent = get_maxplayers() + 1; ent < maxEntities; ent++) {
+        if(!pev_valid(ent))
+            continue;
+
+        pev(ent, pev_classname, classname, 31);
+        collect_monster(classname);
+    }
+}
+
+public collect_create(iszClassname) {
+    new classname[32];
+    engfunc(EngFunc_SzFromIndex, iszClassname, classname, 31);
+    collect_monster(classname);
+    return FMRES_IGNORED;
+}
+
+collect_monster(classname[]) {
+    // generic/furniture need a model keyvalue
+    if(!equal(classname, "monster_", 8) || equal(classname, "monster_generic") || equal(classname, "monster_furniture") || g_numMonsters == maxMonsters)
+        return;
+
+    for(new i = 0; i < g_numMonsters; i++)
+        if(equal(g_monsters[i], classname))
+            return;
+
+    copy(g_monsters[g_numMonsters++], 31, classname);
+}
+
+// from AMXX crossplay would create it in some default game; use the map owner's
+new g_createClassname[32];
+create_monster(monster) {
+    copy(g_createClassname, 31, g_monsters[monster]);
+    return GameContext(GetEntityOwner(0), "create_in_context");
+}
+
+public create_in_context() {
+    return engfunc(EngFunc_CreateNamedEntity, engfunc(EngFunc_AllocString, g_createClassname));
+}
+
+// Still loading here (ServerActivate_Post), so whatever the probe precaches is allowed; read its model and bbox.
+probe_monsters() {
+    SortStrings(g_monsters, g_numMonsters);
+    new num = 0;
+    for(new i = 0; i < g_numMonsters; i++) {
+        new ent = create_monster(i);
+        if(!pev_valid(ent))
+            continue;
+
+        dllfunc(DLLFunc_Spawn, ent);
+        if(pev_valid(ent) && (pev(ent, pev_flags) & (FL_MONSTER | FL_KILLME)) == FL_MONSTER) {
+            copy(g_monsters[num], 31, g_monsters[i]);
+            pev(ent, pev_model, g_monsterModels[num], 63);
+            g_monsterModelIndexes[num] = pev(ent, pev_modelindex);
+            pev(ent, pev_mins, g_monsterMins[num]);
+            pev(ent, pev_maxs, g_monsterMaxs[num]);
+            if(g_monsterModelIndexes[num]) {
+                probe_weapons(num);
+                num++;
+            }
+        }
+        if(pev_valid(ent))
+            remove_monster(ent);
+    }
+    g_numMonsters = num;
+}
+
+probe_weapons(monster) {
+    g_choiceCount[monster] = 0;
+    for(new row = 0; row < sizeof(g_weaponChoices); row++) {
+        if(!equal(g_weaponChoices[row][0], g_monsters[monster]))
+            continue;
+
+        if(!g_choiceCount[monster]++)
+            g_choiceFirst[monster] = row;
+        new ent = create_monster(monster);
+        if(!pev_valid(ent))
+            continue;
+
+        set_pev(ent, pev_weapons, str_to_num(g_weaponChoices[row][1]));
+        dllfunc(DLLFunc_Spawn, ent);
+        if(pev_valid(ent)) {
+            g_choiceBody[row] = pev(ent, pev_body);
+            g_choiceSkin[row] = pev(ent, pev_skin);
+            remove_monster(ent);
+        }
+    }
+}
+
+// the player's weapons row for the monster, or -1
+choice_row(player_id, monster) {
+    return g_choiceCount[monster] ? g_choiceFirst[monster] + g_choice[player_id][monster] : -1;
+}
+
+// with whatever it owns or carries (garg's eye glow, ...); FL_KILLME, the engine frees them after the frame
+kill_entity(ent) {
+    set_pev(ent, pev_flags, pev(ent, pev_flags) | FL_KILLME);
+}
+
+remove_monster(ent) {
+    new maxEntities = global_get(glb_maxEntities);
+    for(new i = get_maxplayers() + 1; i < maxEntities; i++)
+        if(i != ent && pev_valid(i) && (pev(i, pev_owner) == ent || pev(i, pev_aiment) == ent))
+            kill_entity(i);
+    kill_entity(ent);
+}
+
 public plugin_init() {
     register_plugin("Coop Menu", __DATE__, "GoldSrc.one");
 
     register_clcmd("say coop", "coop_menu");
     register_clcmd("say /coop", "coop_menu");
     register_clcmd("say !coop", "coop_menu");
+
+    g_cvarMonsters = register_cvar("coop_monsters", "0");
+    register_forward(FM_Think, "think_pre");
+    register_forward(FM_CmdStart, "cmd_start_pre");
+    g_aimHud = CreateHudSyncObj();
+    set_task(0.2, "show_aimed_monster", _, _, _, "b");
+
+    unregister_forward(FM_CreateNamedEntity, g_collectCreate);
+    collect_existing();
+    probe_monsters();
+}
+
+public client_disconnected(player_id) {
+    stop_placing(player_id);
+    arrayset(g_choice[player_id], 0, maxMonsters);
 }
 
 bool:is_admin(player_id) {
@@ -61,9 +252,12 @@ public coop_menu(player_id) {
     new menu = menu_create("Coop menu", "coop_menu_handler");
     menu_additem(menu, "Teleport to player");
     menu_additem(menu, "Change level");
-    new skill[32];
-    format(skill, 31, "Change skill (now: %s)", g_skills[get_skill() - 1]);
+    new skill[64];
+    format(skill, 63, "Change skill (now: %s) and restart", g_skills[get_skill() - 1]);
     menu_additem(menu, skill);
+    // only admins get item 4, and they always get item 3
+    if(can_use_monsters(player_id))
+        menu_additem(menu, "Monsters");
     if(is_admin(player_id))
         menu_additem(menu, get_cvar_num("sv_cheats") ? "Cheats: on" : "Cheats: off");
     menu_display(player_id, menu);
@@ -78,7 +272,9 @@ public coop_menu_handler(player_id, menu, item) {
         games_menu(player_id);
     if(item == 2)
         skill_menu(player_id);
-    if(item == 3 && is_admin(player_id)) {
+    if(item == 3 && can_use_monsters(player_id))
+        monster_menu(player_id);
+    if(item == 4 && is_admin(player_id)) {
         new cheats = !get_cvar_num("sv_cheats");
         set_cvar_num("sv_cheats", cheats);
         ANNOUNCE(player_id, "%s has %s cheats", cheats ? "enabled" : "disabled");
@@ -86,7 +282,7 @@ public coop_menu_handler(player_id, menu, item) {
     return PLUGIN_HANDLED;
 }
 
-// Exit in a submenu goes one level up.
+// Exit in a submenu goes one level up (not on a disconnect or map change, which exit too).
 submenu_display(player_id, menu) {
     menu_setprop(menu, MPROP_EXITNAME, "Back");
     menu_display(player_id, menu);
@@ -114,7 +310,7 @@ teleport_menu(player_id) {
 public teleport_menu_handler(player_id, menu, item) {
     if(item < 0) {
         menu_destroy(menu);
-        if(item == MENU_EXIT)
+        if(item == MENU_EXIT && is_user_connected(player_id))
             coop_menu(player_id);
         return PLUGIN_HANDLED;
     }
@@ -167,7 +363,7 @@ games_menu(player_id) {
 public games_menu_handler(player_id, menu, item) {
     if(item < 0) {
         menu_destroy(menu);
-        if(item == MENU_EXIT)
+        if(item == MENU_EXIT && is_user_connected(player_id))
             coop_menu(player_id);
         return PLUGIN_HANDLED;
     }
@@ -196,7 +392,7 @@ chapters_menu(player_id, iGame) {
 public chapters_menu_handler(player_id, menu, item) {
     if(item < 0) {
         menu_destroy(menu);
-        if(item == MENU_EXIT)
+        if(item == MENU_EXIT && is_user_connected(player_id))
             games_menu(player_id);
         return PLUGIN_HANDLED;
     }
@@ -225,7 +421,7 @@ public change_level() {
 }
 
 skill_menu(player_id) {
-    new menu = menu_create("Change skill", "skill_menu_handler");
+    new menu = menu_create("Change skill and restart", "skill_menu_handler");
     for(new i = 0; i < sizeof(g_skills); i++)
         menu_additem(menu, g_skills[i]);
     submenu_display(player_id, menu);
@@ -234,7 +430,7 @@ skill_menu(player_id) {
 public skill_menu_handler(player_id, menu, item) {
     menu_destroy(menu);
     if(item < 0) {
-        if(item == MENU_EXIT)
+        if(item == MENU_EXIT && is_user_connected(player_id))
             coop_menu(player_id);
         return PLUGIN_HANDLED;
     }
@@ -242,13 +438,299 @@ public skill_menu_handler(player_id, menu, item) {
     new playerName[64];
     get_user_name(player_id, playerName, 64);
     new menuTitle[256];
-    format(menuTitle, 256, "Change skill to %s (now %s)? %s has started the vote.", g_skills[item], g_skills[get_skill() - 1], playerName);
+    format(menuTitle, 256, "Change skill to %s (now %s) and restart? %s has started the vote.", g_skills[item], g_skills[get_skill() - 1], playerName);
     g_voteValue = item + 1;
     vote_menu(player_id, menuTitle, "change_skill");
     return PLUGIN_HANDLED;
 }
 
 public change_skill() {
-    ANNOUNCE(g_votePlayerId, "%s has changed the skill to %s, it will take effect after a level change", g_skills[g_voteValue - 1]);
+    ANNOUNCE(g_votePlayerId, "%s has changed the skill to %s and restarted the level", g_skills[g_voteValue - 1]);
     set_cvar_num("skill", g_voteValue);
+    // the game reads skill when the level loads; restart also clears the save (visited levels, globals)
+    server_cmd("restart");
+}
+
+// admins always; everyone else once an admin enables it for everyone
+bool:can_use_monsters(player_id) {
+    return is_admin(player_id) || get_pcvar_num(g_cvarMonsters) != 0;
+}
+
+// item order is the action; only admins get the toggle (the last item)
+monster_menu(player_id) {
+    new menu = menu_create("Monsters", "monster_menu_handler");
+    menu_additem(menu, g_paused ? "Resume AI" : "Pause AI");
+    menu_additem(menu, "Spawn a monster");
+    menu_additem(menu, "Set relationship to friend");
+    menu_additem(menu, "Set relationship to enemy");
+    menu_additem(menu, "Set relationship to default");
+    menu_additem(menu, "Delete a monster");
+    if(is_admin(player_id))
+        menu_additem(menu, get_pcvar_num(g_cvarMonsters) ? "Disable monster menu for everyone" : "Enable monster menu for everyone");
+    submenu_display(player_id, menu);
+}
+
+public monster_menu_handler(player_id, menu, item) {
+    menu_destroy(menu);
+    if(item < 0) {
+        if(item == MENU_EXIT && is_user_connected(player_id))
+            coop_menu(player_id);
+        return PLUGIN_HANDLED;
+    }
+
+    if(!can_use_monsters(player_id)) {
+        client_print(player_id, print_chat, "The monster menu is for admins only.");
+        return PLUGIN_HANDLED;
+    }
+
+    if(item == 0) {
+        g_paused = !g_paused;
+        ANNOUNCE(player_id, "%s has %s the monster AI", g_paused ? "paused" : "resumed");
+    }
+    if(item == 1) {
+        spawn_menu(player_id, 0);
+        return PLUGIN_HANDLED;
+    }
+    if(item >= 2 && item <= 4) {
+        new hit = aimed_monster(player_id);
+        if(hit) {
+            new classname[32];
+            pev(hit, pev_classname, classname, 31);
+            set_pev(hit, pev_team, g_castTeams[item - 2]);
+            client_print(player_id, print_chat, "set %s %d relationship to %s", classname, hit, g_teamNames[g_castTeams[item - 2]]);
+        }
+    }
+    if(item == 6 && is_admin(player_id)) {
+        new enabled = !get_pcvar_num(g_cvarMonsters);
+        set_pcvar_num(g_cvarMonsters, enabled);
+        ANNOUNCE(player_id, "%s has %s the monster menu for everyone", enabled ? "enabled" : "disabled");
+    }
+    if(item == 5) {
+        new hit = aimed_monster(player_id);
+        if(hit) {
+            new classname[32];
+            pev(hit, pev_classname, classname, 31);
+            remove_monster(hit);
+            client_print(player_id, print_chat, "deleted %s %d", classname, hit);
+        }
+    }
+    monster_menu(player_id);
+    return PLUGIN_HANDLED;
+}
+
+public think_pre(ent) {
+    if(!g_paused || ent <= get_maxplayers() || !pev_valid(ent) || !(pev(ent, pev_flags) & FL_MONSTER))
+        return FMRES_IGNORED;
+
+    // the engine clears nextthink before the think; keep polling, and don't let physics carry them on
+    set_pev(ent, pev_velocity, Float:{0.0, 0.0, 0.0});
+    set_pev(ent, pev_avelocity, Float:{0.0, 0.0, 0.0});
+    set_pev(ent, pev_nextthink, get_gametime() + 0.1);
+    return FMRES_SUPERCEDE;
+}
+
+eye_ray(player_id, Float:angles[3], Float:start[3], Float:end[3]) {
+    new Float:ofs[3], Float:dir[3];
+    pev(player_id, pev_origin, start);
+    pev(player_id, pev_view_ofs, ofs);
+    angle_vector(angles, ANGLEVECTOR_FORWARD, dir);
+    for(new i = 0; i < 3; i++) {
+        start[i] += ofs[i];
+        end[i] = start[i] + dir[i] * 8192.0;
+    }
+}
+
+// the aimed monster, or 0
+trace_monster(player_id) {
+    new Float:angles[3], Float:start[3], Float:end[3];
+    pev(player_id, pev_v_angle, angles);
+    eye_ray(player_id, angles, start, end);
+    engfunc(EngFunc_TraceLine, start, end, DONT_IGNORE_MONSTERS, player_id, 0);
+    new hit = get_tr2(0, TR_pHit);
+    if(hit > get_maxplayers() && pev_valid(hit) && (pev(hit, pev_flags) & FL_MONSTER))
+        return hit;
+    return 0;
+}
+
+aimed_monster(player_id) {
+    new hit = trace_monster(player_id);
+    if(!hit)
+        client_print(player_id, print_chat, "Please aim at the monster.");
+    return hit;
+}
+
+// for those with the monster menu: what monster is under the crosshair
+public show_aimed_monster() {
+    for(new player_id = 1; player_id <= get_maxplayers(); player_id++) {
+        if(!is_user_alive(player_id) || is_user_bot(player_id) || !can_use_monsters(player_id))
+            continue;
+
+        new hit = trace_monster(player_id);
+        if(!hit)
+            continue;
+
+        new classname[32], Float:health;
+        pev(hit, pev_classname, classname, 31);
+        pev(hit, pev_health, health);
+        new team = pev(hit, pev_team);
+        new teamName[16];
+        if(team >= 0 && team < sizeof(g_teamNames))
+            copy(teamName, 15, g_teamNames[team]);
+        else
+            num_to_str(team, teamName, 15);
+        set_hudmessage(team == 1 ? 0 : 255, team == 2 ? 0 : 255, team ? 0 : 255, -1.0, 0.55, 0, 0.0, 0.3, 0.0, 0.0, -1);
+        ShowSyncHudMsg(player_id, g_aimHud, "%s #%d^nhealth %.0f, %s", classname, hit, health, teamName);
+    }
+}
+
+spawn_menu(player_id, page) {
+    if(!g_numMonsters) {
+        client_print(player_id, print_chat, "No monsters available on this level.");
+        monster_menu(player_id);
+        return;
+    }
+
+    new menu = menu_create("Spawn a monster^n\dLMB: spawn, RMB: rotate", "spawn_menu_handler");
+    for(new i = 0; i < g_numMonsters; i++) {
+        new row = choice_row(player_id, i);
+        if(row < 0) {
+            menu_additem(menu, g_monsters[i]);
+            continue;
+        }
+
+        new name[64];
+        format(name, 63, "%s (%s)", g_monsters[i], g_weaponChoices[row][2]);
+        menu_additem(menu, name);
+    }
+    menu_setprop(menu, MPROP_EXITNAME, "Back");
+    menu_display(player_id, menu, page);
+}
+
+public spawn_menu_handler(player_id, menu, item) {
+    menu_destroy(menu);
+    if(item < 0) {
+        // going up (or the list got replaced) ends the placing
+        stop_placing(player_id);
+        if(item == MENU_EXIT && is_user_connected(player_id))
+            monster_menu(player_id);
+        return PLUGIN_HANDLED;
+    }
+
+    if(!can_use_monsters(player_id)) {
+        client_print(player_id, print_chat, "The monster menu is for admins only.");
+        return PLUGIN_HANDLED;
+    }
+    if(!is_user_alive(player_id))
+        client_print(player_id, print_chat, "You need to be alive.");
+    else {
+        // the one being placed again: its next weapons
+        if(g_placing[player_id] == item && g_choiceCount[item])
+            g_choice[player_id][item] = (g_choice[player_id][item] + 1) % g_choiceCount[item];
+        start_placing(player_id, item);
+    }
+    spawn_menu(player_id, item / 7);
+    return PLUGIN_HANDLED;
+}
+
+start_placing(player_id, monster) {
+    new preview = g_preview[player_id];
+    if(!preview) {
+        preview = engfunc(EngFunc_CreateNamedEntity, engfunc(EngFunc_AllocString, "info_target"));
+        if(!pev_valid(preview))
+            return;
+
+        set_pev(preview, pev_solid, SOLID_NOT);
+        set_pev(preview, pev_movetype, MOVETYPE_NOCLIP);
+        set_pev(preview, pev_rendermode, kRenderTransTexture);
+        set_pev(preview, pev_renderamt, 128.0);
+        g_preview[player_id] = preview;
+    }
+    set_pev(preview, pev_model, g_monsterModels[monster]);
+    set_pev(preview, pev_modelindex, g_monsterModelIndexes[monster]);
+    // without a size it links as a point on the floor surface, often in the solid leaf below: out of every PVS, never sent
+    engfunc(EngFunc_SetSize, preview, g_monsterMins[monster], g_monsterMaxs[monster]);
+    new row = choice_row(player_id, monster);
+    set_pev(preview, pev_body, row >= 0 ? g_choiceBody[row] : 0);
+    set_pev(preview, pev_skin, row >= 0 ? g_choiceSkin[row] : 0);
+    set_pev(preview, pev_sequence, 0);
+    set_pev(preview, pev_animtime, get_gametime());
+    set_pev(preview, pev_framerate, 1.0);
+    set_pev(preview, pev_effects, EF_NODRAW); // until it has a position
+
+    g_placing[player_id] = monster;
+    g_placeValid[player_id] = false;
+    g_oldButtons[player_id] = pev(player_id, pev_button);
+}
+
+stop_placing(player_id) {
+    if(g_placing[player_id] >= 0)
+        g_heldButtons[player_id] = g_oldButtons[player_id] & (IN_ATTACK | IN_ATTACK2);
+    g_placing[player_id] = -1;
+    if(g_preview[player_id]) {
+        if(pev_valid(g_preview[player_id]))
+            kill_entity(g_preview[player_id]);
+        g_preview[player_id] = 0;
+    }
+}
+
+public cmd_start_pre(player_id, uc) {
+    new buttons = get_uc(uc, UC_Buttons);
+    if(g_heldButtons[player_id]) {
+        // the attack that spawned stays stripped until released, or the weapon fires into the new monster
+        g_heldButtons[player_id] &= buttons;
+        set_uc(uc, UC_Buttons, buttons & ~g_heldButtons[player_id]);
+    }
+
+    new monster = g_placing[player_id];
+    if(monster < 0)
+        return FMRES_IGNORED;
+
+    if(!is_user_alive(player_id) || !can_use_monsters(player_id)) {
+        stop_placing(player_id);
+        return FMRES_IGNORED;
+    }
+
+    // own edge detection: the stripped buttons never reach pev_button
+    new pressed = buttons & ~g_oldButtons[player_id];
+    g_oldButtons[player_id] = buttons;
+    set_uc(uc, UC_Buttons, buttons & ~(IN_ATTACK | IN_ATTACK2));
+
+    if(pressed & IN_ATTACK2)
+        g_yaw[player_id] = float((floatround(g_yaw[player_id]) + 90) % 360);
+
+    // where hull 2 stops, with the monster's bbox bottom on the hull's bottom
+    new Float:angles[3], Float:start[3], Float:end[3];
+    get_uc(uc, UC_ViewAngles, angles);
+    eye_ray(player_id, angles, start, end);
+    engfunc(EngFunc_TraceHull, start, end, DONT_IGNORE_MONSTERS, HULL_LARGE, player_id, 0);
+    if(!get_tr2(0, TR_AllSolid)) {
+        get_tr2(0, TR_vecEndPos, g_placeOrigin[player_id]);
+        g_placeOrigin[player_id][2] -= 36.0 + g_monsterMins[monster][2];
+        g_placeValid[player_id] = true;
+    }
+    if(!g_placeValid[player_id])
+        return FMRES_IGNORED;
+
+    angles[0] = 0.0;
+    angles[1] = g_yaw[player_id];
+    angles[2] = 0.0;
+    new preview = g_preview[player_id];
+    set_pev(preview, pev_origin, g_placeOrigin[player_id]); // noclip: the engine relinks it every frame
+    set_pev(preview, pev_angles, angles);
+    set_pev(preview, pev_effects, 0);
+
+    if(pressed & IN_ATTACK) {
+        new ent = create_monster(monster);
+        if(pev_valid(ent)) {
+            engfunc(EngFunc_SetOrigin, ent, g_placeOrigin[player_id]);
+            set_pev(ent, pev_angles, angles);
+            new row = choice_row(player_id, monster);
+            if(row >= 0)
+                set_pev(ent, pev_weapons, str_to_num(g_weaponChoices[row][1]));
+            dllfunc(DLLFunc_Spawn, ent);
+            client_print(player_id, print_chat, "spawned %s %d", g_monsters[monster], ent);
+        }
+        stop_placing(player_id);
+    }
+    return FMRES_IGNORED;
 }
