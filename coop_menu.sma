@@ -42,6 +42,11 @@ new g_chapterMaps[][] = {
 
 new g_skills[][] = {"Easy", "Medium", "Hard"};
 
+new const g_lobbyMaps[][] = {"ts_dojo"};
+new bool:g_isLobby = false;
+new Float:g_advertDelay[33];
+new g_vacantMinutes = 0;
+
 get_skill() {
     return clamp(get_cvar_num("skill"), 1, 3);
 }
@@ -224,9 +229,43 @@ public plugin_init() {
     set_task(0.2, "show_aimed_monster", _, _, _, "b");
 
     set_task(0.0, "load_monsters");
+
+    new map[32];
+    get_mapname(map, 31);
+    for(new i = 0; i < sizeof(g_lobbyMaps); i++)
+        if(equali(map, g_lobbyMaps[i]))
+            g_isLobby = true;
+    set_task(60.0, "check_vacant", _, _, _, "b");
+}
+
+public client_putinserver(player_id) {
+    if(!g_isLobby || is_user_bot(player_id) || is_user_hltv(player_id))
+        return;
+
+    g_advertDelay[player_id] = 5.0;
+    set_task(g_advertDelay[player_id], "advertise", player_id);
+}
+
+public advertise(player_id) {
+    if(!is_user_connected(player_id))
+        return;
+
+    client_print(player_id, print_chat, "Say /coop to open the coop menu and choose a campaign to play.");
+    g_advertDelay[player_id] *= 2.0;
+    set_task(g_advertDelay[player_id], "advertise", player_id);
+}
+
+public check_vacant() {
+    new players[32], num;
+    get_players(players, num, "ch");
+    if(num)
+        g_vacantMinutes = 0;
+    else if(++g_vacantMinutes >= 20 && !g_isLobby)
+        server_cmd("changelevel %s", g_lobbyMaps[random(sizeof(g_lobbyMaps))]);
 }
 
 public client_disconnected(player_id) {
+    remove_task(player_id);
     stop_placing(player_id);
     arrayset(g_choice[player_id], 0, maxMonsters);
 }
@@ -236,6 +275,7 @@ bool:is_admin(player_id) {
 }
 
 public coop_menu(player_id) {
+    remove_task(player_id);
     new menu = menu_create("Coop menu", "coop_menu_handler");
     menu_additem(menu, "Teleport to player");
     menu_additem(menu, "Change level");
