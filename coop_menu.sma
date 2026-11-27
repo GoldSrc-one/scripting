@@ -104,6 +104,7 @@ new bool:g_paused = false;
 new g_castTeams[] = {1, 2, 0};
 new g_teamNames[][] = {"default", "friend", "enemy"}; // by pev_team
 new g_aimHud;
+new g_monsterMenu[33] = {-1, ...}; // the shown monster menu: the aim HUD goes with it
 
 // placing mode, per player
 new g_placing[33] = {-1, ...};
@@ -281,6 +282,7 @@ public client_disconnected(player_id) {
     stop_placing(player_id);
     arrayset(g_choice[player_id], 0, maxMonsters);
     g_editing[player_id] = -1;
+    g_monsterMenu[player_id] = -1;
 }
 
 bool:is_admin(player_id) {
@@ -511,11 +513,13 @@ monster_menu(player_id) {
     menu_additem(menu, "Delete a monster");
     if(is_admin(player_id))
         menu_additem(menu, get_pcvar_num(g_cvarMonsters) ? "Disable monster menu for everyone" : "Enable monster menu for everyone");
+    g_monsterMenu[player_id] = menu;
     submenu_display(player_id, menu);
 }
 
 public monster_menu_handler(player_id, menu, item) {
     menu_destroy(menu);
+    g_monsterMenu[player_id] = -1; // the id gets reused
     if(item < 0) {
         if(item == MENU_EXIT && is_user_connected(player_id))
             coop_menu(player_id);
@@ -603,10 +607,11 @@ aimed_monster(player_id) {
     return hit;
 }
 
-// for those with the monster menu: what monster is under the crosshair
+// while the monster menu is open: what monster is under the crosshair
 public show_aimed_monster() {
     for(new player_id = 1; player_id <= get_maxplayers(); player_id++) {
-        if(!is_user_alive(player_id) || is_user_bot(player_id) || !can_use_monsters(player_id))
+        new menu, newmenu;
+        if(g_monsterMenu[player_id] < 0 || !is_user_alive(player_id) || !player_menu_info(player_id, menu, newmenu) || newmenu != g_monsterMenu[player_id])
             continue;
 
         new hit = trace_monster(player_id);
