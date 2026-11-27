@@ -10,28 +10,24 @@ const g_zoffset = 45;
 new g_sprite;
 new g_dod = -1;
 new bool:g_coop;
+new bool:g_dm;
 new g_inPack[33];
 new Float:g_expire[33][33];
 
 public plugin_precache() {
     register_plugin("Overhead icon", __DATE__, "GoldSrc.one");
-
-    new Float:coop;
-    global_get(glb_coop, coop);
-    g_coop = coop != 0.0;
-    if(IsMapDeathmatch() && !g_coop)
-        return;
-
     g_sprite = precache_model("sprites/teammate.spr");
 }
 
 public plugin_init() {
-    if(!g_sprite)
-        return;
-
+    new Float:coop;
+    global_get(glb_coop, coop);
+    g_coop = coop != 0.0;
+    g_dm = !g_coop && IsMapDeathmatch();
     g_dod = GetGameIndex("dod");
     register_forward(FM_AddToFullPack, "AddToFullPackPost", 1);
-    set_task(g_tick, "tick", _, _, _, "b");
+    if(!g_dm)
+        set_task(g_tick, "tick", _, _, _, "b");
 }
 
 public client_putinserver(id) {
@@ -40,8 +36,14 @@ public client_putinserver(id) {
 }
 
 public AddToFullPackPost(es, e, ent, host, hostflags, player, pSet) {
-    if(player && get_orig_retval())
-        g_inPack[host] |= 1 << (ent & 31);
+    if(!player || !get_orig_retval())
+        return FMRES_IGNORED;
+
+    g_inPack[host] |= 1 << (ent & 31);
+    if(g_coop)
+        set_es(es, ES_Team, 1);
+    else if(g_dm && ent != host)
+        set_es(es, ES_Team, 0);
 
     return FMRES_IGNORED;
 }
