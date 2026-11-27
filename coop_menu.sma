@@ -42,6 +42,8 @@ new g_chapterMaps[][] = {
     "hldemo1"
 };
 
+new const g_startTargets[][][] = {{"c1a2", "elestartmm"}, {"of2a4", "elestartmm"}};
+
 new g_skills[][] = {"Easy", "Medium", "Hard"};
 
 new const g_lobbyMaps[][] = {"ts_dojo"};
@@ -249,6 +251,22 @@ public plugin_init() {
         if(equali(map, g_lobbyMaps[i]))
             g_isLobby = true;
     set_task(60.0, "check_vacant", _, _, _, "b");
+
+    fire_start_target(map);
+}
+
+fire_start_target(const map[]) {
+    if(engfunc(EngFunc_FindEntityByString, -1, "classname", "fireanddie") > 0)
+        return;
+
+    for(new i = 0; i < sizeof(g_startTargets); i++) {
+        if(!equali(map, g_startTargets[i][0]))
+            continue;
+
+        new ent = engfunc(EngFunc_FindEntityByString, -1, "targetname", g_startTargets[i][1]);
+        if(ent > 0)
+            dllfunc(DLLFunc_Use, ent, ent);
+    }
 }
 
 public client_putinserver(player_id) {
