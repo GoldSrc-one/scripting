@@ -696,6 +696,9 @@ public DeleteWeaponbox() {
 }*/
 
 bool:IsStoryItem(item) {
+    if(!g_entity_pickups[item])
+        return false;
+
     if(pev(item, pev_solid) != SOLID_TRIGGER)
         return false;
 
@@ -707,9 +710,7 @@ bool:IsStoryItem(item) {
     if(GetEntityOwner(item) != g_map_owner)
         return false;
 
-    new classname[32];
-    pev(item, pev_classname, classname, 32);
-    return IsItem(classname);
+    return true;
 }
 
 public FireStoryItem() {
