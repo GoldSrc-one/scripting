@@ -1,7 +1,7 @@
 /**
  * Maximum number of loaded game dlls
  */
-const MAX_GAMES = 8;
+const MAX_GAMES = 16;
 
 /**
  * Get total number of loaded game dlls
@@ -225,3 +225,8 @@ forward TargetUse(entity, activator, caller, USE_TYPE:useType, float:value);
  * @param callerGame     Index of the game dll setting it, -1 outside any game dll.
  */
 forward SetClientModel(playerIndex, model[], modelLen, callerGame);
+
+/**
+ * Called even when the server is paused.
+ */
+forward EverySecond();

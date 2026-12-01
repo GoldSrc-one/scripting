@@ -4,11 +4,14 @@
 public plugin_init() {
 	register_plugin("DiscordLite", __DATE__, "GoldSrc.one");
 	register_concmd("say", "_dl_sayhandler");
-	set_task(0.5, "readin", _, _, _, "b");
-	set_task(10.0, "writestatus", _, _, _, "b");
 }
 
-public readin() {
+public EverySecond() {
+	readin();
+	writestatus();
+}
+
+readin() {
 	new f = fopen("discord2hlds.txt", "rt");
 	if(!f)
 		return;
@@ -105,7 +108,7 @@ public _dl_sayhandler(player_id) {
 	return PLUGIN_CONTINUE;
 }
 
-public writestatus() {
+writestatus() {
 	new f = fopen("status.txt", "wt");
 	if(!f)
 		return PLUGIN_CONTINUE;

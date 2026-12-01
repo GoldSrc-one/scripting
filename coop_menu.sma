@@ -47,9 +47,10 @@ new const g_startTargets[][][] = {{"c1a2", "elestartmm"}, {"of2a4", "elestartmm"
 new g_skills[][] = {"Easy", "Medium", "Hard"};
 
 new const g_lobbyMaps[][] = {"ts_dojo"};
+const vacantTimeout = 20 * 60;
 new bool:g_isLobby = false;
 new Float:g_advertDelay[33];
-new g_vacantMinutes = 0;
+new g_lastHuman;
 
 get_skill() {
     return clamp(get_cvar_num("skill"), 1, 3);
@@ -225,7 +226,7 @@ remove_monster(ent) {
 }
 
 public plugin_precache() {
-    g_beamSprite = precache_model("sprites/laserbeam.spr");
+    g_beamSprite = precache_model("valve/sprites/laserbeam.spr");
 }
 
 public plugin_init() {
@@ -250,7 +251,7 @@ public plugin_init() {
     for(new i = 0; i < sizeof(g_lobbyMaps); i++)
         if(equali(map, g_lobbyMaps[i]))
             g_isLobby = true;
-    set_task(60.0, "check_vacant", _, _, _, "b");
+    g_lastHuman = get_systime();
 
     fire_start_target(map);
 }
@@ -286,12 +287,12 @@ public advertise(player_id) {
     set_task(g_advertDelay[player_id], "advertise", player_id);
 }
 
-public check_vacant() {
+public EverySecond() {
     new players[32], num;
     get_players(players, num, "ch");
     if(num)
-        g_vacantMinutes = 0;
-    else if(++g_vacantMinutes >= 20 && !g_isLobby)
+        g_lastHuman = get_systime();
+    else if(!g_isLobby && get_systime() - g_lastHuman >= vacantTimeout)
         server_cmd("changelevel %s", g_lobbyMaps[random(sizeof(g_lobbyMaps))]);
 }
 
