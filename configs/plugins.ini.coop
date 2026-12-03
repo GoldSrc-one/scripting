@@ -1,0 +1,11 @@
+client_cvars.amxx
+coop_checkpoints.amxx
+coop_equip.amxx
+coop_menu.amxx
+czero_playermodels.amxx
+dod_trigger_sandbag.amxx
+gib_limiter.amxx
+monstermaker.amxx
+overhead_icon.amxx
+pickups.amxx
+tfc_sentry.amxx

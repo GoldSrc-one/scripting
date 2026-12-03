@@ -39,7 +39,7 @@ jobs:
           [ $failed -eq 0 ] || { echo "::error::$failed plugin(s) failed to compile"; exit 1; }
 
       - name: Create zip
-        run: zip -r plugins.zip addons && (cd gamedir && zip -r ../plugins.zip .)
+        run: cp -r configs addons/amxmodx/ && zip -r plugins.zip addons && (cd gamedir && zip -r ../plugins.zip .)
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
