@@ -6,6 +6,7 @@
 #include "crossplay_util"
 
 new g_tfc;
+new g_tfc_grenade_offsets[3];
 
 new bool:g_active = true;
 
@@ -17,6 +18,12 @@ public plugin_init() {
         return;
 
     g_tfc = GetGameIndex("tfc");
+    if(g_tfc == -1)
+        return;
+
+    new grenades[][] = {"no_grenades_1", "no_grenades_2", "ammo_detpack"};
+    for(new i = 0; i < sizeof grenades; i++)
+        g_tfc_grenade_offsets[i] = GetMemberOffset(g_tfc, "CBaseEntity", grenades[i]);
 
     register_forward(FM_CreateNamedEntity, "CreateNamedEntityPre", 0);
 }
@@ -44,11 +51,9 @@ public PostPlayerSpawn(player_id) {
     if(GetEntityOwner(player_id) != g_tfc)
         return;
 
-    //remove grenades
-    SetPDataInt(player_id, 14, 0);
-    SetPDataInt(player_id, 15, 0);
-    //remove detpack
-    SetPDataInt(player_id, 51, 0);
+    //remove grenades and detpack
+    for(new i = 0; i < sizeof g_tfc_grenade_offsets; i++)
+        SetPDataInt32(player_id, g_tfc_grenade_offsets[i], 0);
 
     //remove armor
     set_pev(player_id, pev_armorvalue, 0.0);

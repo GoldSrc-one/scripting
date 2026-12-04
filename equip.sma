@@ -9,6 +9,11 @@ new g_valve;
 new g_gearbox;
 new g_dmc;
 new g_cstrike;
+new g_CBasePlayer_m_bIsVIP;
+new g_CBasePlayer_m_bHasNightVision;
+new g_CBasePlayer_m_bHasDefuser;
+new g_CBasePlayer_m_iAmmoRockets; // m_iAmmoCells, m_iAmmoShells, m_iAmmoNails follow
+new g_CItemPowerup_invincible_finished; // radsuit_finished, invisible_finished, super_damage_finished follow
 new g_tfc;
 new g_dod;
 new g_ricochet;
@@ -57,6 +62,15 @@ public plugin_init() {
     g_tfc = GetGameIndex("tfc");
     g_dod = GetGameIndex("dod");
     g_ricochet = GetGameIndex("ricochet");
+    if(g_cstrike != -1) {
+        g_CBasePlayer_m_bIsVIP = GetMemberOffset(g_cstrike, "CBasePlayer", "m_bIsVIP");
+        g_CBasePlayer_m_bHasNightVision = GetMemberOffset(g_cstrike, "CBasePlayer", "m_bHasNightVision");
+        g_CBasePlayer_m_bHasDefuser = GetMemberOffset(g_cstrike, "CBasePlayer", "m_bHasDefuser");
+    }
+    if(g_dmc != -1) {
+        g_CBasePlayer_m_iAmmoRockets = GetMemberOffset(g_dmc, "CBasePlayer", "m_iAmmoRockets");
+        g_CItemPowerup_invincible_finished = GetMemberOffset(g_dmc, "CItemPowerup", "invincible_finished");
+    }
 
     g_map_owner = GetEntityOwner(0);
 
@@ -201,13 +215,12 @@ public equip_cstrike() {
     if(team < 1 || team > 2)
         return;
 
-    new vipBools = GetPDataInt(g_player_id, 209);
-    if(vipBools & 0xFF00) //m_bIsVIP
+    if(GetPDataInt8(g_player_id, g_CBasePlayer_m_bIsVIP))
         return;
 
     fm_strip_user_weapons(g_player_id);
 
-    SetPDataInt(g_player_id, 129, GetPDataInt(g_player_id, 129) | 1); //m_bHasNightVision
+    SetPDataInt8(g_player_id, g_CBasePlayer_m_bHasNightVision, 1);
     
     message_begin(MSG_ONE, get_user_msgid("ItemStatus"), {0, 0, 0}, g_player_id);
     write_byte(1); //ITEM_STATUS_NIGHTVISION
@@ -383,8 +396,8 @@ new g_dmc_powerup[33];
 public equip_dmc() {
     g_dmc_powerup[g_player_id] = -1;
 
-    for(new iAmmo = 388; iAmmo <= 391; iAmmo++)
-        SetPDataInt(g_player_id, iAmmo, 0);
+    for(new iAmmo = 0; iAmmo < 4; iAmmo++)
+        SetPDataInt32(g_player_id, g_CBasePlayer_m_iAmmoRockets + iAmmo*4, 0);
 
     if(!g_pistol_only) {
         give_item_times(g_player_id, "weapon_supershotgun", 1, true);
@@ -440,7 +453,7 @@ public PostPlayerSpawn(player_id) {
         GameContext(game, "equip_ricochet");
 
     if(game != g_cstrike && pev(player_id, pev_team) == 1 && g_map_owner == g_cstrike)
-        SetPDataInt(player_id, 193, GetPDataInt(player_id, 193, g_cstrike) | 1 << 16, g_cstrike); //m_bHasDefuser
+        SetPDataInt8(player_id, g_CBasePlayer_m_bHasDefuser, 1, g_cstrike);
         
     if(game == g_dod)
         ExitDodTeam();
@@ -492,10 +505,11 @@ public ActivateDmcPowerup() {
 
     fm_DispatchSpawn(powerup);
 
-    for(new i = 14; i <= 17; i++) {
-        new Float:finished = GetPDataFloat(powerup, i);
+    for(new i = 0; i < 4; i++) {
+        new offset = g_CItemPowerup_invincible_finished + i*4;
+        new Float:finished = Float:GetPDataInt32(powerup, offset);
         if(finished > 0.0)
-            SetPDataFloat(powerup, i, g_dmc_powerup_durations[g_dmc_powerup[g_player_id]]);
+            SetPDataInt32(powerup, offset, _:g_dmc_powerup_durations[g_dmc_powerup[g_player_id]]);
     }
 
     fm_fake_touch(powerup, g_player_id);

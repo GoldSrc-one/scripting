@@ -18,12 +18,24 @@ new g_prefixLen = 0;
 
 new g_teams[][] = {"Neutral", "Allies", "Axis"};
 
+new g_CControlPoint_m_iTeam;
+new g_CAreaCapture_m_nAlliesNumCap; // m_nAxisNumCap follows
+new g_CAreaCapture_m_nNumAllies; // m_nNumAxis follows
+new g_CAreaCapture_m_bCapturing;
+new g_CAreaCapture_m_fTimeRemaining;
+
 public plugin_precache() {
     register_plugin("DoD objective UI", __DATE__, "GoldSrc.one");
 
     g_dod = GetGameIndex("dod");
     if(g_dod == -1 || GetEntityOwner(0) != g_dod)
         return;
+
+    g_CControlPoint_m_iTeam = GetMemberOffset(g_dod, "CControlPoint", "m_iTeam");
+    g_CAreaCapture_m_nAlliesNumCap = GetMemberOffset(g_dod, "CAreaCapture", "m_nAlliesNumCap");
+    g_CAreaCapture_m_nNumAllies = GetMemberOffset(g_dod, "CAreaCapture", "m_nNumAllies");
+    g_CAreaCapture_m_bCapturing = GetMemberOffset(g_dod, "CAreaCapture", "m_bCapturing");
+    g_CAreaCapture_m_fTimeRemaining = GetMemberOffset(g_dod, "CAreaCapture", "m_fTimeRemaining");
 
     register_forward(FM_KeyValue, "KeyValuePost", true);
     set_task(thinkDelay, "think", _, _, _, "b");
@@ -111,7 +123,7 @@ public dod_think() {
     for(new iPoint = 0; iPoint < g_numPoints; iPoint++) {
         new point = g_points[iPoint];
 
-        new m_iTeam = GetPDataInt(point, 90, g_dod);
+        new m_iTeam = GetPDataInt32(point, g_CControlPoint_m_iTeam, g_dod);
         if(m_iTeam != 1 && m_iTeam != 2)
             m_iTeam = 0;
 
@@ -125,10 +137,10 @@ public dod_think() {
         if(area) {
             new m_nNum[3] = {};
             new m_nNumCap[3] = {};
-            m_nNumCap[1] = GetPDataInt(area, 129, g_dod);
-            m_nNumCap[2] = GetPDataInt(area, 130, g_dod);
-            m_nNum[1] = GetPDataInt(area, 131, g_dod);
-            m_nNum[2] = GetPDataInt(area, 132, g_dod);
+            m_nNumCap[1] = GetPDataInt32(area, g_CAreaCapture_m_nAlliesNumCap, g_dod);
+            m_nNumCap[2] = GetPDataInt32(area, g_CAreaCapture_m_nAlliesNumCap + 4, g_dod);
+            m_nNum[1] = GetPDataInt32(area, g_CAreaCapture_m_nNumAllies, g_dod);
+            m_nNum[2] = GetPDataInt32(area, g_CAreaCapture_m_nNumAllies + 4, g_dod);
 
             for(new iTeam = 1; iTeam <=2; iTeam++) {
                 if(m_iTeam == iTeam || m_nNumCap[iTeam] <= 1 || m_nNum[iTeam] < 1)
@@ -137,9 +149,9 @@ public dod_think() {
                 lineLen += formatex(line[lineLen], 256 - lineLen, "^t%d / %d %s", m_nNum[iTeam], m_nNumCap[iTeam], g_teams[iTeam]);
             }
 
-            new m_bCapturing = GetPDataInt(area, 124, g_dod);
+            new m_bCapturing = GetPDataInt8(area, g_CAreaCapture_m_bCapturing, g_dod);
             if(m_bCapturing) {
-                new Float:m_fTimeRemaining = GetPDataFloat(area, 128, g_dod);
+                new Float:m_fTimeRemaining = Float:GetPDataInt32(area, g_CAreaCapture_m_fTimeRemaining, g_dod);
                 lineLen += formatex(line[lineLen], 256 - lineLen, "^t%.1fs", m_fTimeRemaining);
             }
         }

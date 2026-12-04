@@ -9,6 +9,16 @@ new g_cstrike = -1;
 new g_dod = -1;
 new g_map_owner = -1;
 
+new g_CBasePlayer_m_bIsVIP;
+new g_CHostage_m_hTargetEnt;
+new g_CBasePlayer_HasObject;
+new g_CObject_m_iTeam;
+new g_CControlPoint_m_iTeam;
+new g_CControlPoint_m_bAlliesCantTouch;
+new g_CAreaCapture_m_nOwningTeam;
+new g_CAreaCapture_m_bAlliesCanCap;
+new g_CAreaCapture_m_bRequiresObject;
+
 new bool:g_as_map = false;
 new bool:g_cs_map = false;
 new bool:g_de_map = false;
@@ -48,6 +58,20 @@ public plugin_init() {
     g_cstrike = GetGameIndex("cstrike");
     g_dod = GetGameIndex("dod");
     g_map_owner = GetEntityOwner(0);
+
+    if(g_cstrike != -1) {
+        g_CBasePlayer_m_bIsVIP = GetMemberOffset(g_cstrike, "CBasePlayer", "m_bIsVIP");
+        g_CHostage_m_hTargetEnt = GetMemberOffset(g_cstrike, "CHostage", "m_hTargetEnt");
+    }
+    if(g_dod != -1) {
+        g_CBasePlayer_HasObject = GetMemberOffset(g_dod, "CBasePlayer", "HasObject");
+        g_CObject_m_iTeam = GetMemberOffset(g_dod, "CObject", "m_iTeam");
+        g_CControlPoint_m_iTeam = GetMemberOffset(g_dod, "CControlPoint", "m_iTeam");
+        g_CControlPoint_m_bAlliesCantTouch = GetMemberOffset(g_dod, "CControlPoint", "m_bAlliesCantTouch");
+        g_CAreaCapture_m_nOwningTeam = GetMemberOffset(g_dod, "CAreaCapture", "m_nOwningTeam");
+        g_CAreaCapture_m_bAlliesCanCap = GetMemberOffset(g_dod, "CAreaCapture", "m_bAlliesCanCap");
+        g_CAreaCapture_m_bRequiresObject = GetMemberOffset(g_dod, "CAreaCapture", "m_bRequiresObject");
+    }
 
     if(g_map_owner == g_cstrike || g_map_owner == g_tfc || g_map_owner == g_dod)
         set_task(1.0, "goal_think", g_goal_think_task, _, _, "b");
@@ -321,8 +345,7 @@ GetVip() {
         if(!is_user_alive(i) || GetEntityOwner(i) == g_cstrike)
             continue;
         
-        new vipBools = GetPDataInt(i, 209, g_cstrike);
-        if(vipBools & 0xFF00) //m_bIsVIP
+        if(GetPDataInt8(i, g_CBasePlayer_m_bIsVIP, g_cstrike))
             return i;
     }
     return 0;
@@ -342,8 +365,7 @@ FindHostages(){
                 continue;
             
             g_hostages[g_num_hostages] = ent;
-            new escort = GetPDataEnt(ent, 344, g_cstrike);
-            g_hostage_escorts[g_num_hostages] = escort < 0 ? 0 : escort;
+            g_hostage_escorts[g_num_hostages] = GetEntityIndex(GetPDataInt32(ent, g_CHostage_m_hTargetEnt, g_cstrike));
             g_num_hostages++;
         }
     }
@@ -463,7 +485,7 @@ PlayersHaveObjects() {
         if(!is_user_connected(iPlayer) || !pev_valid(iPlayer))
             continue;
         
-        g_dod_players_have_objects[iPlayer] = GetPDataInt(iPlayer, 375, g_dod) != 0;
+        g_dod_players_have_objects[iPlayer] = GetPDataInt32(iPlayer, g_CBasePlayer_HasObject, g_dod) != 0;
     }
 }
 
@@ -476,7 +498,7 @@ dod_find_object(const Float:playerOrigin[3], playerTeam) {
         if(pev(ent, pev_effects) & EF_NODRAW)
             continue;
 
-        new m_iTeam = GetPDataInt(ent, 85, g_dod);
+        new m_iTeam = GetPDataInt32(ent, g_CObject_m_iTeam, g_dod);
         if(m_iTeam && 3 - m_iTeam != playerTeam)
             continue;
 
@@ -501,12 +523,11 @@ FindDodClosestPoint(player) {
 
     new ent = 0;
     while((ent = engfunc(EngFunc_FindEntityByString, ent, "classname", "dod_control_point"))) {
-        new m_iTeam = GetPDataInt(ent, 90, g_dod);
+        new m_iTeam = GetPDataInt32(ent, g_CControlPoint_m_iTeam, g_dod);
         if(m_iTeam == playerTeam)
             continue;
 
-        new m_bTeamsCantTouch = GetPDataInt(ent, 556, g_dod);
-        new myTeamCantTouch = (m_bTeamsCantTouch >> (8 * (playerTeam - 1))) & 0xFF;
+        new myTeamCantTouch = GetPDataInt8(ent, g_CControlPoint_m_bAlliesCantTouch + playerTeam - 1, g_dod); //m_bAxisCantTouch follows
         if(myTeamCantTouch)
             continue;
 
@@ -521,17 +542,16 @@ FindDodClosestPoint(player) {
     }
     
     while((ent = engfunc(EngFunc_FindEntityByString, ent, "classname", "dod_capture_area"))) {
-        new m_nOwningTeam = GetPDataInt(ent, 126, g_dod);
+        new m_nOwningTeam = GetPDataInt32(ent, g_CAreaCapture_m_nOwningTeam, g_dod);
         if(m_nOwningTeam == playerTeam)
             continue;
 
-        new m_bTeamsCanCap = GetPDataInt(ent, 133, g_dod);
-        new myTeamCanCap = (m_bTeamsCanCap >> (8 * (playerTeam - 1))) & 0xFF;
+        new myTeamCanCap = GetPDataInt8(ent, g_CAreaCapture_m_bAlliesCanCap + playerTeam - 1, g_dod); //m_bAxisCanCap follows
         if(!myTeamCanCap)
             continue;
 
         new areaOrObject = ent;
-        new m_bRequiresObject = (GetPDataInt(ent, 714, g_dod) & 0xFF);
+        new m_bRequiresObject = GetPDataInt8(ent, g_CAreaCapture_m_bRequiresObject, g_dod);
         if(m_bRequiresObject && !g_dod_players_have_objects[player])
             areaOrObject = dod_find_object(playerOrigin, playerTeam);
         if(!areaOrObject)
@@ -580,7 +600,7 @@ FindDodClosestPoint(player) {
             new Float:enemySpawnOrigin[3];
             pev(enemySpawn, pev_origin, enemySpawnOrigin);
             while((ent = engfunc(EngFunc_FindEntityByString, ent, "classname", "dod_control_point"))) {
-                new m_iTeam = GetPDataInt(ent, 90, g_dod);
+                new m_iTeam = GetPDataInt32(ent, g_CControlPoint_m_iTeam, g_dod);
                 if(m_iTeam != playerTeam)
                     continue;
 

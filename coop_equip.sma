@@ -13,6 +13,12 @@ new g_dmc = -1;
 new g_cstrike = -1;
 new g_tfc = -1;
 new g_dod = -1;
+
+new g_CBaseEntity_armor_allowed;
+new g_CBaseEntity_maxarmor;
+new g_tfc_grenade_offsets[3];
+new g_CBasePlayer_m_iQuakeWeapon;
+new g_CBasePlayer_m_iQuakeItems;
 new g_table_game[MAX_GAMES]; // the game whose tables a game uses (bshift -> valve)
 
 #include "pickups_gen"
@@ -57,6 +63,17 @@ public plugin_init() {
     g_cstrike = GetGameIndex("cstrike");
     g_tfc = GetGameIndex("tfc");
     g_dod = GetGameIndex("dod");
+    if(g_tfc != -1) {
+        g_CBaseEntity_armor_allowed = GetMemberOffset(g_tfc, "CBaseEntity", "armor_allowed");
+        g_CBaseEntity_maxarmor = GetMemberOffset(g_tfc, "CBaseEntity", "maxarmor");
+        new grenades[][] = {"no_grenades_1", "no_grenades_2", "ammo_detpack"};
+        for(new i = 0; i < sizeof grenades; i++)
+            g_tfc_grenade_offsets[i] = GetMemberOffset(g_tfc, "CBaseEntity", grenades[i]);
+    }
+    if(g_dmc != -1) {
+        g_CBasePlayer_m_iQuakeWeapon = GetMemberOffset(g_dmc, "CBasePlayer", "m_iQuakeWeapon");
+        g_CBasePlayer_m_iQuakeItems = GetMemberOffset(g_dmc, "CBasePlayer", "m_iQuakeItems");
+    }
     for(new iGame = 0; iGame < GetNumGames(); iGame++) {
         new configDir[32];
         GetGameConfigDir(iGame, configDir, 31);
@@ -346,19 +363,16 @@ equip_weapons(game) {
 // the guns were filtered in the spawn; grenades, detpack and armor are counters
 equip_tfc() {
     if(g_level >= EQUIP_HEAVY) {
-        set_pev(g_player, pev_armortype, GetPDataFloat(g_player, 61));
-        set_pev(g_player, pev_armorvalue, GetPDataFloat(g_player, 62) * armor_fraction());
+        set_pev(g_player, pev_armortype, Float:GetPDataInt32(g_player, g_CBaseEntity_armor_allowed));
+        set_pev(g_player, pev_armorvalue, Float:GetPDataInt32(g_player, g_CBaseEntity_maxarmor) * armor_fraction());
         return;
     }
 
-    SetPDataInt(g_player, 14, 0);
-    SetPDataInt(g_player, 15, 0);
-    SetPDataInt(g_player, 51, 0);
+    for(new i = 0; i < sizeof g_tfc_grenade_offsets; i++)
+        SetPDataInt32(g_player, g_tfc_grenade_offsets[i], 0);
     set_pev(g_player, pev_armorvalue, 0.0);
 }
 
-const dmcQuakeWeapon = 392;
-const dmcQuakeItems = 394;
 const dmcAxe = 1 << 0;
 const dmcShotgun = 1 << 1;
 
@@ -367,8 +381,8 @@ equip_dmc() {
     // the spawn gives the axe and the shotgun as bits; the weapon follows on the client's next update
     if(g_level < EQUIP_PISTOL) {
         new keep = g_level == EQUIP_MELEE ? dmcAxe : 0;
-        SetPDataInt(g_player, dmcQuakeItems, GetPDataInt(g_player, dmcQuakeItems) & ~((dmcAxe | dmcShotgun) & ~keep));
-        SetPDataInt(g_player, dmcQuakeWeapon, keep);
+        SetPDataInt32(g_player, g_CBasePlayer_m_iQuakeItems, GetPDataInt32(g_player, g_CBasePlayer_m_iQuakeItems) & ~((dmcAxe | dmcShotgun) & ~keep));
+        SetPDataInt32(g_player, g_CBasePlayer_m_iQuakeWeapon, keep);
         return;
     }
     if(g_level < EQUIP_LIGHT)

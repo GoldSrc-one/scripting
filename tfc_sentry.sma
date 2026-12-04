@@ -7,6 +7,7 @@
 
 new g_tfc;
 new g_cstrike;
+new g_CBaseEntity_team_no;
 
 public plugin_init() {
     register_plugin("TFC sentry", __DATE__, "GoldSrc.one");
@@ -16,6 +17,7 @@ public plugin_init() {
         return;
 
     g_cstrike = GetGameIndex("cstrike");
+    g_CBaseEntity_team_no = GetMemberOffset(g_tfc, "CBaseEntity", "team_no");
 
     register_forward(FM_Think, "ThinkPre", 0);
     register_forward(FM_Think, "ThinkPost", 1);
@@ -40,7 +42,7 @@ public ThinkPost(entity) {
 public FindEntityByStringPre(entity, const key[], const value[]) {
     if(g_sentry && equal(key, "classname") && equal(value, "building_teleporter")) {
 
-        new sentryTeam = GetPDataInt(g_sentry, 74);
+        new sentryTeam = GetPDataInt32(g_sentry, g_CBaseEntity_team_no);
         //make it easier for bots from other games
         set_pev(g_sentry, pev_team, sentryTeam);
 

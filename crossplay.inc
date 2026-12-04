@@ -97,11 +97,49 @@ native GetEntityOwner(entityIndex);
  * Execute the given callback inside the context of given game.
  *
  * @param gameIndex      Number between 0 and GetNumGames() - 1.
- * @param callback       Name of the function that will be executed in the context.
+ * @param callback       Name of the public function that will be executed in the context.
+ * @param ...            Up to 16 cells passed to the callback by value, callback(...).
  * 
  * @return				 Return value of the callback.
  */
-native GameContext(gameIndex, const callback[]);
+native GameContext(gameIndex, const callback[], any:...);
+
+/**
+ * Private data (pdata) accessors. Use these instead of fakemeta's get_pdata_* / set_pdata_*:
+ * They don't need GameContext and use windows offsets.
+ * Floats: Float:GetPDataInt32(...) and SetPDataInt32(..., _:value, ...).
+ *
+ * @param entityIndex    Entity with private data in that game.
+ * @param byteOffset     Offset in bytes.
+ * @param gameIndex      Game whose object to use, -1 for the entity's owner.
+ */
+native GetPDataInt32(entityIndex, byteOffset, gameIndex = -1);
+native SetPDataInt32(entityIndex, byteOffset, value, gameIndex = -1);
+/** Unsigned byte, e.g. a bool or one of a bool[] */
+native GetPDataInt8(entityIndex, byteOffset, gameIndex = -1);
+native SetPDataInt8(entityIndex, byteOffset, value, gameIndex = -1);
+
+/**
+ * Entity index of a pointer read from pdata; give one of them, the first non-null one is used.
+ *
+ * @param edict          edict_t*, e.g. an EHANDLE's first cell.
+ * @param entvars        entvars_t*, e.g. an object's pev.
+ * @param object         CBaseEntity* (or a subclass), an object of objectOwner.
+ * @param objectOwner    Game the object belongs to, usually the game whose pdata it was read from.
+ * @return               Entity index, 0 if none given or invalid.
+ */
+native GetEntityIndex(edict = 0, entvars = 0, object = 0, objectOwner = -1);
+
+/**
+ * Byte offset of a member from the game's gamedata (crossplay/gamedata/<game>-win.json), for the pdata accessors.
+ * Reads the file on each call, so look offsets up once (plugin_init) and keep them.
+ *
+ * @param gameIndex      Game whose gamedata to use.
+ * @param className      Class name, e.g. "CBasePlayer"; its base classes are searched too.
+ * @param memberName     Member name, e.g. "m_iTeam".
+ * @return               Byte offset, 0 (and an error) if not found.
+ */
+native GetMemberOffset(gameIndex, const className[], const memberName[]);
 
 /**
  * Is the current map a deathmatch map?

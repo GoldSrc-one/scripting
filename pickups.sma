@@ -60,6 +60,17 @@ new g_tfc_modelindex[maxTfcClasses][maxEntities];
 new g_tfc_classname[maxTfcClasses][maxEntities][32];
 
 new g_ammo_offsets[MAX_GAMES];
+new g_CBaseEntity_armor_allowed;
+new g_CBaseEntity_maxarmor;
+new g_tfc_ammo_offsets[4];
+new g_tfc_maxammo_offsets[4];
+new g_tfc_grenade_offsets[3];
+new g_tfc_no_grenades_1; // no_grenades_2, tp_grenades_1, tp_grenades_2 follow
+new g_CBasePlayer_m_bOwnsShield;
+new g_CArmoury_m_iItem;
+new g_CBasePlayerWeapon_m_iWeaponState;
+new g_CWeaponBox_m_rgiszAmmo; // of the map owner, for map-placed weaponboxes
+new g_CWeaponBox_m_rgAmmo;
 
 public plugin_precache() {
     register_plugin("Pickups", __DATE__, "GoldSrc.one");
@@ -99,27 +110,45 @@ public plugin_init() {
 
     g_valve = GetGameIndex("valve");
     if(g_valve != -1)
-        g_ammo_offsets[g_valve] = 310;
+        g_ammo_offsets[g_valve] = GetMemberOffset(g_valve, "CBasePlayer", "m_rgAmmo");
 
     g_gearbox = GetGameIndex("gearbox");
     if(g_gearbox != -1)
-        g_ammo_offsets[g_gearbox] = 354;
+        g_ammo_offsets[g_gearbox] = GetMemberOffset(g_gearbox, "CBasePlayer", "m_rgAmmo");
 
     g_dmc = GetGameIndex("dmc");
     if(g_dmc != -1)
-        g_ammo_offsets[g_dmc] = 387; //m_pCurrentAmmo and following members instead of m_rgAmmo
+        g_ammo_offsets[g_dmc] = GetMemberOffset(g_dmc, "CBasePlayer", "m_pCurrentAmmo"); //and the following members instead of m_rgAmmo
 
     g_cstrike = GetGameIndex("cstrike");
-    if(g_cstrike != -1)
-        g_ammo_offsets[g_cstrike] = 376;
+    if(g_cstrike != -1) {
+        g_ammo_offsets[g_cstrike] = GetMemberOffset(g_cstrike, "CBasePlayer", "m_rgAmmo");
+        g_CBasePlayer_m_bOwnsShield = GetMemberOffset(g_cstrike, "CBasePlayer", "m_bOwnsShield");
+        g_CArmoury_m_iItem = GetMemberOffset(g_cstrike, "CArmoury", "m_iItem");
+    }
 
     g_tfc = GetGameIndex("tfc");
-    if(g_tfc != -1)
-        g_ammo_offsets[g_tfc] = 574;
+    if(g_tfc != -1) {
+        g_ammo_offsets[g_tfc] = GetMemberOffset(g_tfc, "CBasePlayer", "m_rgAmmo");
+        g_CBaseEntity_armor_allowed = GetMemberOffset(g_tfc, "CBaseEntity", "armor_allowed");
+        g_CBaseEntity_maxarmor = GetMemberOffset(g_tfc, "CBaseEntity", "maxarmor");
+        g_tfc_no_grenades_1 = GetMemberOffset(g_tfc, "CBaseEntity", "no_grenades_1");
+        new ammo[][] = {"ammo_shells", "ammo_nails", "ammo_cells", "ammo_rockets"};
+        new maxammo[][] = {"maxammo_shells", "maxammo_nails", "maxammo_cells", "maxammo_rockets"};
+        for(new i = 0; i < sizeof ammo; i++) {
+            g_tfc_ammo_offsets[i] = GetMemberOffset(g_tfc, "CBaseEntity", ammo[i]);
+            g_tfc_maxammo_offsets[i] = GetMemberOffset(g_tfc, "CBaseEntity", maxammo[i]);
+        }
+        new grenades[][] = {"no_grenades_1", "no_grenades_2", "ammo_detpack"};
+        for(new i = 0; i < sizeof grenades; i++)
+            g_tfc_grenade_offsets[i] = GetMemberOffset(g_tfc, "CBaseEntity", grenades[i]);
+    }
 
     g_dod = GetGameIndex("dod");
-    if(g_dod != -1)
-        g_ammo_offsets[g_dod] = 281;
+    if(g_dod != -1) {
+        g_ammo_offsets[g_dod] = GetMemberOffset(g_dod, "CBasePlayer", "m_rgAmmo");
+        g_CBasePlayerWeapon_m_iWeaponState = GetMemberOffset(g_dod, "CBasePlayerWeapon", "m_iWeaponState");
+    }
 
     g_ricochet = GetGameIndex("ricochet");
     g_czeror = GetGameIndex("czeror");
@@ -135,6 +164,11 @@ public plugin_init() {
     }
 
     g_map_owner = GetEntityOwner(0);
+    new mapTableGame = g_table_game[g_map_owner];
+    if(mapTableGame == g_valve || mapTableGame == g_gearbox) {
+        g_CWeaponBox_m_rgiszAmmo = GetMemberOffset(mapTableGame, "CWeaponBox", "m_rgiszAmmo");
+        g_CWeaponBox_m_rgAmmo = GetMemberOffset(mapTableGame, "CWeaponBox", "m_rgAmmo");
+    }
     g_deathmatch = IsMapDeathmatch();
     if(g_coop)
         CollectCoopItems();
@@ -273,7 +307,7 @@ GetModelIndexFromClassname(const classname[]) {
     if(g_game == g_dod){
         new dod_category, dod_item;
         if(find_weapon(g_dod, classname, dod_category, dod_item) && dod_category == e_dod_snipers)
-            SetPDataInt(entity, 115, GetPDataInt(entity, 115) | 1);
+            SetPDataInt32(entity, g_CBasePlayerWeapon_m_iWeaponState, GetPDataInt32(entity, g_CBasePlayerWeapon_m_iWeaponState) | 1);
     }
 
     fm_DispatchSpawn(entity);
@@ -424,7 +458,7 @@ fm_give_item2(index, const item[]) {
     if(isDodPlayer) {
         new dod_category, dod_item;
         if(find_weapon(g_dod, item, dod_category, dod_item) && dod_category == e_dod_snipers)
-            SetPDataInt(ent, 115, GetPDataInt(ent, 115) | 1);
+            SetPDataInt32(ent, g_CBasePlayerWeapon_m_iWeaponState, GetPDataInt32(ent, g_CBasePlayerWeapon_m_iWeaponState) | 1);
     }
 
     new Float:origin[3];
@@ -456,7 +490,7 @@ bool:give_item2(const classname[]) {
     new ammo[32];
     if(g_ammo_offsets[playerOwner])
         for(new i = 0; i < 32; i++)
-            ammo[i] = GetPDataInt(g_equip_player, g_ammo_offsets[playerOwner] + i);
+            ammo[i] = GetPDataInt32(g_equip_player, g_ammo_offsets[playerOwner] + i*4);
     
     new Float:oldHealth;
     pev(g_equip_player, pev_health, oldHealth);
@@ -466,7 +500,7 @@ bool:give_item2(const classname[]) {
     
     if(g_ammo_offsets[playerOwner])
         for(new i = 0; i < 32; i++)
-            if(ammo[i] != GetPDataInt(g_equip_player, g_ammo_offsets[playerOwner] + i))
+            if(ammo[i] != GetPDataInt32(g_equip_player, g_ammo_offsets[playerOwner] + i*4))
                 delete = true;
 
     new Float:newHealth;
@@ -520,20 +554,18 @@ public Equip() {
 
             new Float:armor; new Float:maxArmor;
             pev(g_equip_player, pev_armorvalue, armor);
-            maxArmor = GetPDataFloat(g_equip_player, 62);
+            maxArmor = Float:GetPDataInt32(g_equip_player, g_CBaseEntity_maxarmor);
             if(armor < maxArmor) {
-                set_pev(g_equip_player, pev_armortype, GetPDataFloat(g_equip_player, 61));
+                set_pev(g_equip_player, pev_armortype, Float:GetPDataInt32(g_equip_player, g_CBaseEntity_armor_allowed));
                 set_pev(g_equip_player, pev_armorvalue, floatmin(maxArmor, armor + factor * maxArmor));
                 g_equip_delete = true;
             }
 
-            new ammoOffsets[] = {53, 55, 57, 59};
-            new maxAmmoOffsets[sizeof ammoOffsets] = {50, 54, 56, 58};
-            for(new iAmmo = 0; iAmmo < sizeof ammoOffsets; iAmmo++) {
-                new ammo = GetPDataInt(g_equip_player, ammoOffsets[iAmmo]);
-                new maxAmmo = GetPDataInt(g_equip_player, maxAmmoOffsets[iAmmo]);
+            for(new iAmmo = 0; iAmmo < sizeof g_tfc_ammo_offsets; iAmmo++) {
+                new ammo = GetPDataInt32(g_equip_player, g_tfc_ammo_offsets[iAmmo]);
+                new maxAmmo = GetPDataInt32(g_equip_player, g_tfc_maxammo_offsets[iAmmo]);
                 if(ammo < maxAmmo) {
-                    SetPDataInt(g_equip_player, ammoOffsets[iAmmo], min(maxAmmo, ammo + floatround(factor * maxAmmo)));
+                    SetPDataInt32(g_equip_player, g_tfc_ammo_offsets[iAmmo], min(maxAmmo, ammo + floatround(factor * maxAmmo)));
                     g_equip_delete = true;
                 }
             }
@@ -547,9 +579,8 @@ public Equip() {
             if(!equal(classname, get_game_category_item(g_tfc, tfcClass, iGrenade)))
                 continue;
             
-            new offsets[3] = {14, 15, 51};
-            new offset = offsets[iGrenade];
-            SetPDataInt(g_equip_player, offset, GetPDataInt(g_equip_player, offset) + 1);
+            new offset = g_tfc_grenade_offsets[iGrenade];
+            SetPDataInt32(g_equip_player, offset, GetPDataInt32(g_equip_player, offset) + 1);
             g_equip_delete = true;
             return;
         }
@@ -586,7 +617,7 @@ public Equip() {
         if(equal(classname, "weapon_shield"))
             is_primary = true;
 
-        new bool:has_shield = (GetPDataInt(g_equip_player, 510) & 0xFF000000) != 0;
+        new bool:has_shield = GetPDataInt8(g_equip_player, g_CBasePlayer_m_bOwnsShield) != 0;
         new bool:has_primary = (weapons & g_cstrike_primary_mask) != 0 || has_shield;
         if(is_primary && has_primary)
             return;
@@ -610,10 +641,6 @@ public Equip() {
 
 new g_split_weaponbox;
 public SplitMapWeaponbox() {
-    //CWeaponBox::m_rgiszAmmo, m_rgAmmo
-    new iszOffset = g_table_game[GetEntityOwner(g_split_weaponbox)] == g_gearbox ? 31 : 27;
-    new countOffset = iszOffset + 32;
-
     new names[][] = {"9mm", "357", "buckshot", "ARgrenades", "rockets", "bolts", "uranium", "Hand Grenade", "Satchel Charge", "Trip Mine", "Snarks"};
     new classnames[][] = {"ammo_9mmclip", "ammo_357", "ammo_buckshot", "ammo_ARgrenades", "ammo_rpgclip", "ammo_crossbow", "ammo_gaussclip", "weapon_handgrenade", "weapon_satchel", "weapon_tripmine", "weapon_snark"};
     new perPickup[] = {17, 6, 12, 2, 1, 5, 20, 5, 1, 1, 5};
@@ -621,8 +648,8 @@ public SplitMapWeaponbox() {
     new Float:origin[3];
     pev(g_split_weaponbox, pev_origin, origin);
     for(new iSlot = 0; iSlot < 32; iSlot++) {
-        new isz = GetPDataInt(g_split_weaponbox, iszOffset + iSlot);
-        new count = GetPDataInt(g_split_weaponbox, countOffset + iSlot);
+        new isz = GetPDataInt32(g_split_weaponbox, g_CWeaponBox_m_rgiszAmmo + iSlot*4);
+        new count = GetPDataInt32(g_split_weaponbox, g_CWeaponBox_m_rgAmmo + iSlot*4);
         if(!isz || count <= 0)
             continue;
 
@@ -1277,8 +1304,8 @@ public EmitSoundPost(entity, channel, const sample[], Float:volume, attenuation,
 
 /*new g_armoury;
 public RespawnArmoury() {
-    SetPDataInt(g_armoury, 35, GetPDataInt(g_armoury, 36));
-    new armouryIndex = GetPDataInt(entity, 34);
+    SetPDataInt32(g_armoury, 35*4, GetPDataInt32(g_armoury, 36*4));
+    new armouryIndex = GetPDataInt32(entity, 34*4);
     PreparePickup(entity, g_cstrike_armoury_classname[armouryIndex]);
 }*/
 
@@ -1322,7 +1349,7 @@ public logevent_round_start() {
         
         pev(entity, pev_classname, classname, 32);
         if(equal(classname, "armoury_entity")) {
-            new armouryIndex = GetPDataInt(entity, 34);
+            new armouryIndex = GetPDataInt32(entity, g_CArmoury_m_iItem);
             //server_print("armoury_entity: %s", g_cstrike_armoury_classname[armouryIndex]);
             PreparePickup(entity, g_cstrike_armoury_classname[armouryIndex]);
         }
@@ -1415,10 +1442,10 @@ public PreDoResults(goalIndex, apIndex, bool:addBonuses) {
         if(playerOwner == -1 || playerOwner == g_tfc)
             continue;
         
-        SetPDataInt(iPlayer, 14, 0, g_tfc);
-        SetPDataInt(iPlayer, 15, 0, g_tfc);
-        SetPDataInt(iPlayer, 16, 4, g_tfc);
-        SetPDataInt(iPlayer, 17, 4, g_tfc);
+        SetPDataInt32(iPlayer, g_tfc_no_grenades_1, 0, g_tfc);
+        SetPDataInt32(iPlayer, g_tfc_no_grenades_1 + 4, 0, g_tfc);
+        SetPDataInt32(iPlayer, g_tfc_no_grenades_1 + 8, 4, g_tfc); //tp_grenades_1
+        SetPDataInt32(iPlayer, g_tfc_no_grenades_1 + 12, 4, g_tfc);
     }
 }
 
@@ -1433,8 +1460,8 @@ public PostDoResults(goalIndex, apIndex, bool:addBonuses) {
         if(playerOwner == -1 || playerOwner == g_tfc)
             continue;
         
-        g_give_grenades1 = GetPDataInt(iPlayer, 14, g_tfc);
-        g_give_grenades2 = GetPDataInt(iPlayer, 15, g_tfc);
+        g_give_grenades1 = GetPDataInt32(iPlayer, g_tfc_no_grenades_1, g_tfc);
+        g_give_grenades2 = GetPDataInt32(iPlayer, g_tfc_no_grenades_1 + 4, g_tfc);
         if(g_give_grenades1 || g_give_grenades2) {
             g_equip_player = iPlayer;
             GameContext(playerOwner, "GiveGrenades");
