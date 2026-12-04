@@ -178,7 +178,8 @@ public plugin_init() {
             set_task(0.0, "OnItemMaterialize", entity);
 
     for(new iGame = 0; iGame < GetNumGames(); iGame++)
-        GameContext(iGame, "PrecacheItems", iGame);
+        if(IsGameActive(iGame))
+            GameContext(iGame, "PrecacheItems", iGame);
 
     register_logevent("logevent_round_start", 2, "1=Round_Start");
     
@@ -279,7 +280,8 @@ public LoadWeaponModelIndices() {
     g_weapon_models_loaded = true;
 
     for(new iGame = 0; iGame < GetNumGames(); iGame++)
-        GameContext(iGame, "LoadGameWeaponModelIndices", iGame);
+        if(IsGameActive(iGame))
+            GameContext(iGame, "LoadGameWeaponModelIndices", iGame);
 }
 
 GetComplexModelIndex(game, const model[]) {

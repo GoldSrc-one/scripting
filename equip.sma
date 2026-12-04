@@ -82,7 +82,8 @@ public plugin_init() {
     set_task(g_wish_ad_interval, "wish_advertise_all", _, _, _, "b");
 
     for(new iGame = 0; iGame < GetNumGames(); iGame++)
-        GameContext(iGame, "create_gpe");
+        if(IsGameActive(iGame))
+            GameContext(iGame, "create_gpe");
         
     register_forward(FM_FindEntityByString, "FindEntityByStringPre", 0);
 

@@ -16,6 +16,16 @@ const MAX_GAMES = 16;
 native GetNumGames();
 
 /**
+ * If the game has no respective -sgame and is not a map owner, returns false.
+ * (If there are no entities from that game, it is inactive.)
+ *
+ * @param gameIndex      Number between 0 and GetNumGames() - 1.
+ *
+ * @return               true if active.
+ */
+native bool:IsGameActive(gameIndex);
+
+/**
  * Get game name (gamedir) by index.
  *
  * @param gameIndex      Number between 0 and GetNumGames() - 1.
@@ -38,10 +48,10 @@ native GetGameName(gameIndex, game[], gameLen);
 native GetGameConfigDir(gameIndex, dir[], dirLen);
 
 /**
- * Get game index by name (gamedir) or -1 if not found.
+ * Get game index by name (gamedir) or -1 if not found or inactive.
  * @param game           Game name (gamedir)
  *
- * @return               Number between 0 and GetNumGames() - 1, or -1 if not found.
+ * @return               Number between 0 and GetNumGames() - 1, or -1 if not found or inactive.
  */
 stock GetGameIndex(const game[]) {
     new alias[64];
@@ -56,7 +66,7 @@ stock GetGameIndex(const game[]) {
         new gameName[64];
         GetGameName(iGame, gameName, 64);
         if(equal(game, gameName) || equal(alias, gameName))
-            return iGame;
+            return IsGameActive(iGame) ? iGame : -1;
     }
 
     return -1;
