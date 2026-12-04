@@ -2,6 +2,7 @@
 #include <fakemeta>
 #include <fakemeta_util>
 #include "crossplay"
+#include "crossplay_util"
 
 new g_tfc = -1;
 new g_cstrike = -1;
@@ -315,13 +316,12 @@ bool:FindDistantRandom(iPlayer, Float:origin[3], const classnames[][], numClassn
     return true;
 }
 
-new g_vip;
-public GetVip() {
+GetVip() {
     for(new i = 1; i <= get_maxplayers(); i++) {
         if(!is_user_alive(i) || GetEntityOwner(i) == g_cstrike)
             continue;
         
-        new vipBools = get_pdata_int(i, 209);
+        new vipBools = GetPDataInt(i, 209, g_cstrike);
         if(vipBools & 0xFF00) //m_bIsVIP
             return i;
     }
@@ -332,7 +332,7 @@ const MAX_HOSTAGES = 8;
 new g_hostages[MAX_HOSTAGES];
 new g_hostage_escorts[MAX_HOSTAGES];
 new g_num_hostages;
-public FindHostages(){
+FindHostages(){
     g_num_hostages = 0;
     new classnames[][] = {"hostage_entity", "monster_scientist"};
     for(new iClassname = 0; iClassname < sizeof(classnames); iClassname++) {
@@ -342,7 +342,7 @@ public FindHostages(){
                 continue;
             
             g_hostages[g_num_hostages] = ent;
-            new escort = get_pdata_ent(ent, 344);
+            new escort = GetPDataEnt(ent, 344, g_cstrike);
             g_hostage_escorts[g_num_hostages] = escort < 0 ? 0 : escort;
             g_num_hostages++;
         }
@@ -357,11 +357,11 @@ bool:cstrike_find_goal(iPlayer, Float:origin[3]) {
         if(team == 2)
             return FindDistantRandom(iPlayer, origin, as_classnames, sizeof(as_classnames));
             
-        GameContext(g_cstrike, "GetVip");
-        if(!g_vip)
+        new vip = GetVip();
+        if(!vip)
             return FindDistantRandom(iPlayer, origin, as_classnames, sizeof(as_classnames));
         
-        pev(g_vip, pev_origin, origin);
+        pev(vip, pev_origin, origin);
         return true;
     }
     if(g_cs_map) {
@@ -457,13 +457,13 @@ bool:cstrike_find_goal(iPlayer, Float:origin[3]) {
 
 
 new bool:g_dod_players_have_objects[33];
-public PlayersHaveObjects() {
+PlayersHaveObjects() {
     for(new iPlayer = 1; iPlayer <= get_maxplayers(); iPlayer++) {
         g_dod_players_have_objects[iPlayer] = false;
         if(!is_user_connected(iPlayer) || !pev_valid(iPlayer))
             continue;
         
-        g_dod_players_have_objects[iPlayer] = get_pdata_int(iPlayer, 375) != 0;
+        g_dod_players_have_objects[iPlayer] = GetPDataInt(iPlayer, 375, g_dod) != 0;
     }
 }
 
@@ -476,7 +476,7 @@ dod_find_object(const Float:playerOrigin[3], playerTeam) {
         if(pev(ent, pev_effects) & EF_NODRAW)
             continue;
 
-        new m_iTeam = get_pdata_int(ent, 85);
+        new m_iTeam = GetPDataInt(ent, 85, g_dod);
         if(m_iTeam && 3 - m_iTeam != playerTeam)
             continue;
 
@@ -491,23 +491,21 @@ dod_find_object(const Float:playerOrigin[3], playerTeam) {
     return closestObject;
 }
 
-new gPlayer;
-new gDodClosestPoint;
-public FindDodClosestPoint() {
+FindDodClosestPoint(player) {
     new Float:playerOrigin[3];
-    pev(gPlayer, pev_origin, playerOrigin);
-    new playerTeam = pev(gPlayer, pev_team);
+    pev(player, pev_origin, playerOrigin);
+    new playerTeam = pev(player, pev_team);
     
     new Float:minDist = 99999.9;
     new closestPoint = 0;
 
     new ent = 0;
     while((ent = engfunc(EngFunc_FindEntityByString, ent, "classname", "dod_control_point"))) {
-        new m_iTeam = get_pdata_int(ent, 90);
+        new m_iTeam = GetPDataInt(ent, 90, g_dod);
         if(m_iTeam == playerTeam)
             continue;
 
-        new m_bTeamsCantTouch = get_pdata_int(ent, 556);
+        new m_bTeamsCantTouch = GetPDataInt(ent, 556, g_dod);
         new myTeamCantTouch = (m_bTeamsCantTouch >> (8 * (playerTeam - 1))) & 0xFF;
         if(myTeamCantTouch)
             continue;
@@ -523,18 +521,18 @@ public FindDodClosestPoint() {
     }
     
     while((ent = engfunc(EngFunc_FindEntityByString, ent, "classname", "dod_capture_area"))) {
-        new m_nOwningTeam = get_pdata_int(ent, 126);
+        new m_nOwningTeam = GetPDataInt(ent, 126, g_dod);
         if(m_nOwningTeam == playerTeam)
             continue;
 
-        new m_bTeamsCanCap = get_pdata_int(ent, 133);
+        new m_bTeamsCanCap = GetPDataInt(ent, 133, g_dod);
         new myTeamCanCap = (m_bTeamsCanCap >> (8 * (playerTeam - 1))) & 0xFF;
         if(!myTeamCanCap)
             continue;
 
         new areaOrObject = ent;
-        new m_bRequiresObject = (get_pdata_int(ent, 714) & 0xFF);
-        if(m_bRequiresObject && !g_dod_players_have_objects[gPlayer])
+        new m_bRequiresObject = (GetPDataInt(ent, 714, g_dod) & 0xFF);
+        if(m_bRequiresObject && !g_dod_players_have_objects[player])
             areaOrObject = dod_find_object(playerOrigin, playerTeam);
         if(!areaOrObject)
             continue;
@@ -559,7 +557,7 @@ public FindDodClosestPoint() {
                 continue;
             
             new breakableOrObject = ent;
-            if(!g_dod_players_have_objects[gPlayer])
+            if(!g_dod_players_have_objects[player])
                 breakableOrObject = dod_find_object(playerOrigin, playerTeam);
             if(!breakableOrObject)
                 continue;
@@ -582,7 +580,7 @@ public FindDodClosestPoint() {
             new Float:enemySpawnOrigin[3];
             pev(enemySpawn, pev_origin, enemySpawnOrigin);
             while((ent = engfunc(EngFunc_FindEntityByString, ent, "classname", "dod_control_point"))) {
-                new m_iTeam = get_pdata_int(ent, 90);
+                new m_iTeam = GetPDataInt(ent, 90, g_dod);
                 if(m_iTeam != playerTeam)
                     continue;
 
@@ -598,15 +596,13 @@ public FindDodClosestPoint() {
         }
     }
 
-    gDodClosestPoint = closestPoint;
+    return closestPoint;
 }
 
 bool:dod_find_goal(iPlayer, Float:origin[3]) {
-    gDodClosestPoint = 0;
-    gPlayer = iPlayer;
-    GameContext(g_dod, "FindDodClosestPoint");
-    if(gDodClosestPoint) {
-        GetEntityCenter(gDodClosestPoint, origin);
+    new closestPoint = FindDodClosestPoint(iPlayer);
+    if(closestPoint) {
+        GetEntityCenter(closestPoint, origin);
         return true;
     } else{
         return false;
@@ -615,7 +611,7 @@ bool:dod_find_goal(iPlayer, Float:origin[3]) {
 
 public goal_think() {
     if(g_cs_map) {
-        GameContext(g_cstrike, "FindHostages");
+        FindHostages();
         g_ct_alive = 0;
         for(new iPlayer = 1; iPlayer <= get_maxplayers(); iPlayer++)
             if(is_user_alive(iPlayer) && pev(iPlayer, pev_team) == 1)
@@ -623,7 +619,7 @@ public goal_think() {
     }
 
     if(g_map_owner == g_dod)
-        GameContext(g_dod, "PlayersHaveObjects");
+        PlayersHaveObjects();
 
     for(new iPlayer = 1; iPlayer <= get_maxplayers(); iPlayer++) {
         new bool:should_have_goal = is_user_connected(iPlayer) && ((is_user_bot(iPlayer) && GetEntityOwner(iPlayer) != g_map_owner) || g_goal_watcher[iPlayer]);

@@ -3,6 +3,7 @@
 #include <fakemeta_util>
 
 #include "crossplay"
+#include "crossplay_util"
 
 new g_tfc;
 new g_cstrike;
@@ -39,7 +40,7 @@ public ThinkPost(entity) {
 public FindEntityByStringPre(entity, const key[], const value[]) {
     if(g_sentry && equal(key, "classname") && equal(value, "building_teleporter")) {
 
-        new sentryTeam = get_pdata_int(g_sentry, 74);
+        new sentryTeam = GetPDataInt(g_sentry, 74);
         //make it easier for bots from other games
         set_pev(g_sentry, pev_team, sentryTeam);
 

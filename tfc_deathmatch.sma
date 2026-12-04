@@ -35,17 +35,6 @@ public PrePlayerSpawn(player_id) {
     g_player_id = player_id;
 }
 
-public StripPlayer() {
-    //remove grenades
-    set_pdata_int(g_player_id, 14, 0);
-    set_pdata_int(g_player_id, 15, 0);
-    //remove detpack
-    set_pdata_int(g_player_id, 51, 0);
-
-    //remove armor
-    set_pev(g_player_id, pev_armorvalue, 0.0);
-}
-
 public PostPlayerSpawn(player_id) {
     if(!g_active)
         return;
@@ -55,8 +44,14 @@ public PostPlayerSpawn(player_id) {
     if(GetEntityOwner(player_id) != g_tfc)
         return;
 
-    g_player_id = player_id;
-    GameContext(g_tfc, "StripPlayer");
+    //remove grenades
+    SetPDataInt(player_id, 14, 0);
+    SetPDataInt(player_id, 15, 0);
+    //remove detpack
+    SetPDataInt(player_id, 51, 0);
+
+    //remove armor
+    set_pev(player_id, pev_armorvalue, 0.0);
 }
 
 public CreateNamedEntityPre(iClassname) {

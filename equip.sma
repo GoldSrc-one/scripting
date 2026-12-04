@@ -3,6 +3,7 @@
 #include <fakemeta_util>
 
 #include "crossplay"
+#include "crossplay_util"
 
 new g_valve;
 new g_gearbox;
@@ -200,15 +201,13 @@ public equip_cstrike() {
     if(team < 1 || team > 2)
         return;
 
-    new vipBools = get_pdata_int(g_player_id, 209);
+    new vipBools = GetPDataInt(g_player_id, 209);
     if(vipBools & 0xFF00) //m_bIsVIP
         return;
 
     fm_strip_user_weapons(g_player_id);
 
-    new nvBools = get_pdata_int(g_player_id, 129);
-    nvBools |= 1; //m_bHasNightVision
-    set_pdata_int(g_player_id, 129, nvBools);
+    SetPDataInt(g_player_id, 129, GetPDataInt(g_player_id, 129) | 1); //m_bHasNightVision
     
     message_begin(MSG_ONE, get_user_msgid("ItemStatus"), {0, 0, 0}, g_player_id);
     write_byte(1); //ITEM_STATUS_NIGHTVISION
@@ -385,7 +384,7 @@ public equip_dmc() {
     g_dmc_powerup[g_player_id] = -1;
 
     for(new iAmmo = 388; iAmmo <= 391; iAmmo++)
-        set_pdata_int(g_player_id, iAmmo, 0);
+        SetPDataInt(g_player_id, iAmmo, 0);
 
     if(!g_pistol_only) {
         give_item_times(g_player_id, "weapon_supershotgun", 1, true);
@@ -411,12 +410,6 @@ public equip_ricochet() {
     fm_give_item(g_player_id, get_wish_or_random(g_ricochet, e_ricochet_powerups));
 }
 
-public equip_defuser() {
-    new bools = get_pdata_int(g_player_id, 193);
-    bools |= 1 << 16; //m_bHasDefuser
-    set_pdata_int(g_player_id, 193, bools);
-}
-
 public PostPlayerSpawn(player_id) {
     if(!g_active)
         return;
@@ -428,9 +421,6 @@ public PostPlayerSpawn(player_id) {
     g_wish_granted[player_id] = false;
 
     g_player_id = player_id;
-
-    if(game != g_dmc && game != g_tfc)
-        GameContext(game, "remove_equip_prevention");
 
     if(game == g_valve)
         GameContext(game, "equip_valve");
@@ -449,8 +439,8 @@ public PostPlayerSpawn(player_id) {
     if(game == g_ricochet)
         GameContext(game, "equip_ricochet");
 
-    if(game != g_cstrike && pev(g_player_id, pev_team) == 1 && g_map_owner == g_cstrike)
-        GameContext(g_cstrike, "equip_defuser");
+    if(game != g_cstrike && pev(player_id, pev_team) == 1 && g_map_owner == g_cstrike)
+        SetPDataInt(player_id, 193, GetPDataInt(player_id, 193, g_cstrike) | 1 << 16, g_cstrike); //m_bHasDefuser
         
     if(game == g_dod)
         ExitDodTeam();
@@ -503,9 +493,9 @@ public ActivateDmcPowerup() {
     fm_DispatchSpawn(powerup);
 
     for(new i = 14; i <= 17; i++) {
-        new Float:finished = get_pdata_float(powerup, i);
+        new Float:finished = GetPDataFloat(powerup, i);
         if(finished > 0.0)
-            set_pdata_float(powerup, i, g_dmc_powerup_durations[g_dmc_powerup[g_player_id]]);
+            SetPDataFloat(powerup, i, g_dmc_powerup_durations[g_dmc_powerup[g_player_id]]);
     }
 
     fm_fake_touch(powerup, g_player_id);

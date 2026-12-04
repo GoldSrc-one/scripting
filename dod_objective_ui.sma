@@ -3,6 +3,7 @@
 #include <fakemeta_util>
 
 #include "crossplay"
+#include "crossplay_util"
 
 new g_dod = -1;
 const Float:thinkDelay = 0.25;
@@ -102,10 +103,6 @@ public plugin_init() {
         g_prefixLen++;
 }
 
-public init() {
-    GameContext(g_dod, "dod_init");
-}
-
 public dod_think() {
     const numMsg = 3;
     new messages[numMsg][1024];
@@ -114,7 +111,7 @@ public dod_think() {
     for(new iPoint = 0; iPoint < g_numPoints; iPoint++) {
         new point = g_points[iPoint];
 
-        new m_iTeam = get_pdata_int(point, 90);
+        new m_iTeam = GetPDataInt(point, 90, g_dod);
         if(m_iTeam != 1 && m_iTeam != 2)
             m_iTeam = 0;
 
@@ -128,10 +125,10 @@ public dod_think() {
         if(area) {
             new m_nNum[3] = {};
             new m_nNumCap[3] = {};
-            m_nNumCap[1] = get_pdata_int(area, 129);
-            m_nNumCap[2] = get_pdata_int(area, 130);
-            m_nNum[1] = get_pdata_int(area, 131);
-            m_nNum[2] = get_pdata_int(area, 132);
+            m_nNumCap[1] = GetPDataInt(area, 129, g_dod);
+            m_nNumCap[2] = GetPDataInt(area, 130, g_dod);
+            m_nNum[1] = GetPDataInt(area, 131, g_dod);
+            m_nNum[2] = GetPDataInt(area, 132, g_dod);
 
             for(new iTeam = 1; iTeam <=2; iTeam++) {
                 if(m_iTeam == iTeam || m_nNumCap[iTeam] <= 1 || m_nNum[iTeam] < 1)
@@ -140,9 +137,9 @@ public dod_think() {
                 lineLen += formatex(line[lineLen], 256 - lineLen, "^t%d / %d %s", m_nNum[iTeam], m_nNumCap[iTeam], g_teams[iTeam]);
             }
 
-            new m_bCapturing = get_pdata_int(area, 124);
+            new m_bCapturing = GetPDataInt(area, 124, g_dod);
             if(m_bCapturing) {
-                new Float:m_fTimeRemaining = get_pdata_float(area, 128);
+                new Float:m_fTimeRemaining = GetPDataFloat(area, 128, g_dod);
                 lineLen += formatex(line[lineLen], 256 - lineLen, "^t%.1fs", m_fTimeRemaining);
             }
         }

@@ -1,3 +1,8 @@
+#if defined _crossplay_included
+    #endinput
+#endif
+#define _crossplay_included
+
 /**
  * Maximum number of loaded game dlls
  */

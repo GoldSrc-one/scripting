@@ -3,6 +3,7 @@
 #include <fakemeta_util>
 
 #include "crossplay"
+#include "crossplay_util"
 #include "coop_checkpoints"
 #include "coop_equip"
 
@@ -345,14 +346,14 @@ equip_weapons(game) {
 // the guns were filtered in the spawn; grenades, detpack and armor are counters
 equip_tfc() {
     if(g_level >= EQUIP_HEAVY) {
-        set_pev(g_player, pev_armortype, get_pdata_float(g_player, 61));
-        set_pev(g_player, pev_armorvalue, get_pdata_float(g_player, 62) * armor_fraction());
+        set_pev(g_player, pev_armortype, GetPDataFloat(g_player, 61));
+        set_pev(g_player, pev_armorvalue, GetPDataFloat(g_player, 62) * armor_fraction());
         return;
     }
 
-    set_pdata_int(g_player, 14, 0);
-    set_pdata_int(g_player, 15, 0);
-    set_pdata_int(g_player, 51, 0);
+    SetPDataInt(g_player, 14, 0);
+    SetPDataInt(g_player, 15, 0);
+    SetPDataInt(g_player, 51, 0);
     set_pev(g_player, pev_armorvalue, 0.0);
 }
 
@@ -366,8 +367,8 @@ equip_dmc() {
     // the spawn gives the axe and the shotgun as bits; the weapon follows on the client's next update
     if(g_level < EQUIP_PISTOL) {
         new keep = g_level == EQUIP_MELEE ? dmcAxe : 0;
-        set_pdata_int(g_player, dmcQuakeItems, get_pdata_int(g_player, dmcQuakeItems) & ~((dmcAxe | dmcShotgun) & ~keep));
-        set_pdata_int(g_player, dmcQuakeWeapon, keep);
+        SetPDataInt(g_player, dmcQuakeItems, GetPDataInt(g_player, dmcQuakeItems) & ~((dmcAxe | dmcShotgun) & ~keep));
+        SetPDataInt(g_player, dmcQuakeWeapon, keep);
         return;
     }
     if(g_level < EQUIP_LIGHT)
