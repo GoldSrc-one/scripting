@@ -149,9 +149,9 @@ give_item_times(player_id, const item[], times, bool:remove = false) {
 
 new g_player_id = -1;
 
-public add_equip_prevention() {
-    if(is_user_alive(g_player_id))
-        fm_strip_user_weapons(g_player_id);
+public add_equip_prevention(player_id) {
+    if(is_user_alive(player_id))
+        fm_strip_user_weapons(player_id);
 }
 
 public PrePlayerSpawn(player_id) {
@@ -164,65 +164,65 @@ public PrePlayerSpawn(player_id) {
         return;
 
     if(game != g_dmc && game != g_tfc && game != g_ricochet)
-        GameContext(game, "add_equip_prevention");
+        GameContext(game, "add_equip_prevention", player_id);
     
     if(game == g_dod)
         EnterDodTeam(player_id);
 }
 
-get_wish_or_random_index(game, category) {
-    new index = g_wish[g_player_id][category];
+get_wish_or_random_index(player_id, game, category) {
+    new index = g_wish[player_id][category];
     if(index != -1)
-        g_wish_granted[g_player_id] = true;
+        g_wish_granted[player_id] = true;
     if(index == -1)
         index = random(get_game_category_items(game, category));
 
     return index;
 }
 
-get_wish_or_random(game, category) {        
+get_wish_or_random(player_id, game, category) {        
     new item[64];
-    copy(item, 64, get_game_category_item(game, category, get_wish_or_random_index(game, category)));
+    copy(item, 64, get_game_category_item(game, category, get_wish_or_random_index(player_id, game, category)));
     return item;
 }
 
-public equip_valve() {
-    give_item_times(g_player_id, get_wish_or_random(g_valve, e_valve_pistols), 3);
+public equip_valve(player_id) {
+    give_item_times(player_id, get_wish_or_random(player_id, g_valve, e_valve_pistols), 3);
 
     if(!g_pistol_only) {
         new primary[32];
-        copy(primary, 32, get_wish_or_random(g_valve, e_valve_primaries));
-        give_item_times(g_player_id, primary, 3);
+        copy(primary, 32, get_wish_or_random(player_id, g_valve, e_valve_primaries));
+        give_item_times(player_id, primary, 3);
 
-        fm_give_item(g_player_id, get_wish_or_random(g_valve, e_valve_specials));
+        fm_give_item(player_id, get_wish_or_random(player_id, g_valve, e_valve_specials));
 
-        new grenadeIndex = g_wish[g_player_id][e_valve_grenades];
+        new grenadeIndex = g_wish[player_id][e_valve_grenades];
         if(grenadeIndex == -1) {
             grenadeIndex = equal(primary, "weapon_9mmAR") ? 0 : (random(get_game_category_items(g_valve, e_valve_grenades) - 1) + 1);
         } else {
-            g_wish_granted[g_player_id] = true;
+            g_wish_granted[player_id] = true;
         }
-        fm_give_item(g_player_id, get_game_category_item(g_valve, e_valve_grenades, grenadeIndex));
+        fm_give_item(player_id, get_game_category_item(g_valve, e_valve_grenades, grenadeIndex));
 
-        give_item_times(g_player_id, "item_battery", 7);
+        give_item_times(player_id, "item_battery", 7);
     }
 
-    fm_give_item(g_player_id, "weapon_crowbar");
+    fm_give_item(player_id, "weapon_crowbar");
 }
 
-public equip_cstrike() {
-    new team = pev(g_player_id, pev_team);
+public equip_cstrike(player_id) {
+    new team = pev(player_id, pev_team);
     if(team < 1 || team > 2)
         return;
 
-    if(GetPDataInt8(g_player_id, g_CBasePlayer_m_bIsVIP))
+    if(GetPDataInt8(player_id, g_CBasePlayer_m_bIsVIP))
         return;
 
-    fm_strip_user_weapons(g_player_id);
+    fm_strip_user_weapons(player_id);
 
-    SetPDataInt8(g_player_id, g_CBasePlayer_m_bHasNightVision, 1);
+    SetPDataInt8(player_id, g_CBasePlayer_m_bHasNightVision, 1);
     
-    message_begin(MSG_ONE, get_user_msgid("ItemStatus"), {0, 0, 0}, g_player_id);
+    message_begin(MSG_ONE, get_user_msgid("ItemStatus"), {0, 0, 0}, player_id);
     write_byte(1); //ITEM_STATUS_NIGHTVISION
     message_end();
 
@@ -235,26 +235,26 @@ public equip_cstrike() {
 
     if(team == 1) {
         if(g_map_owner == g_cstrike)
-            fm_give_item(g_player_id, "item_thighpack");
+            fm_give_item(player_id, "item_thighpack");
 
         pistolCategory = e_cstrike_ct_pistols;
         primaryCategory = e_cstrike_ct_primaries;        
     }
     
     if(pistolCategory != -1)
-        give_item_times(g_player_id, get_wish_or_random(g_cstrike, pistolCategory), 4);
+        give_item_times(player_id, get_wish_or_random(player_id, g_cstrike, pistolCategory), 4);
     
     if(!g_pistol_only) {
         if(primaryCategory != -1)
-            give_item_times(g_player_id, get_wish_or_random(g_cstrike, primaryCategory), 4);
+            give_item_times(player_id, get_wish_or_random(player_id, g_cstrike, primaryCategory), 4);
 
-        fm_give_item(g_player_id, "weapon_hegrenade");
-        give_item_times(g_player_id, "weapon_flashbang", 2);
-        fm_give_item(g_player_id, "weapon_smokegrenade");
-        fm_give_item(g_player_id, "item_assaultsuit");
+        fm_give_item(player_id, "weapon_hegrenade");
+        give_item_times(player_id, "weapon_flashbang", 2);
+        fm_give_item(player_id, "weapon_smokegrenade");
+        fm_give_item(player_id, "item_assaultsuit");
     }
 
-    fm_give_item(g_player_id, "weapon_knife");
+    fm_give_item(player_id, "weapon_knife");
 }
 
 new bool:g_equip_gearbox[33];
@@ -278,8 +278,7 @@ public PlayerPostThinkPost(player_id) {
     if(pev(player_id, pev_impulse) == 205)
         set_pev(player_id, pev_impulse, 0);
 
-    g_player_id = player_id;
-    GameContext(g_gearbox, "equip_gearbox_ctf_item");
+    GameContext(g_gearbox, "equip_gearbox_ctf_item", player_id);
 
     return FMRES_HANDLED;
 }
@@ -306,23 +305,23 @@ public remove_gearbox_ctf_items() {
         remove_gearbox_ctf_item(i);
 }
 
-public equip_gearbox_ctf_item() {
-    if(g_gearbox_ctf_items[g_player_id]) {
-        remove_gearbox_ctf_item(g_player_id);
+public equip_gearbox_ctf_item(player_id) {
+    if(g_gearbox_ctf_items[player_id]) {
+        remove_gearbox_ctf_item(player_id);
         return;
     }
     
     new item = 0;
     if(!g_pistol_only) {
-        item = fm_give_item(g_player_id, get_wish_or_random(g_gearbox, e_gearbox_powerups));
+        item = fm_give_item(player_id, get_wish_or_random(player_id, g_gearbox, e_gearbox_powerups));
     }
     
     if(item > 0) {
-        server_print("Equiped player %d with gearbox ctf item %d", g_player_id, item);
-        g_gearbox_ctf_items[g_player_id] = item;
+        server_print("Equiped player %d with gearbox ctf item %d", player_id, item);
+        g_gearbox_ctf_items[player_id] = item;
     }
 
-    g_equip_gearbox[g_player_id] = false;
+    g_equip_gearbox[player_id] = false;
 }
 
 public SetPhysicsKeyValuePost(entity, const key[], const value[]) {
@@ -330,16 +329,16 @@ public SetPhysicsKeyValuePost(entity, const key[], const value[]) {
 		engfunc(EngFunc_SetPhysicsKeyValue, entity, "slj", value);
 }
 
-public equip_gearbox() {
+public equip_gearbox(player_id) {
     if(!g_pistol_only) {
-        give_item_times(g_player_id, get_wish_or_random(g_gearbox, e_gearbox_primaries), 5);
-        give_item_times(g_player_id, get_wish_or_random(g_gearbox, e_gearbox_specials), 5);
-        give_item_times(g_player_id, "item_battery", 7);
+        give_item_times(player_id, get_wish_or_random(player_id, g_gearbox, e_gearbox_primaries), 5);
+        give_item_times(player_id, get_wish_or_random(player_id, g_gearbox, e_gearbox_specials), 5);
+        give_item_times(player_id, "item_battery", 7);
     }
 
-    give_item_times(g_player_id, "weapon_eagle", 7);
+    give_item_times(player_id, "weapon_eagle", 7);
 
-    fm_give_item(g_player_id, get_wish_or_random(g_gearbox, e_gearbox_melees));
+    fm_give_item(player_id, get_wish_or_random(player_id, g_gearbox, e_gearbox_melees));
 
     return FMRES_HANDLED;
 }
@@ -393,34 +392,34 @@ public EmitSoundPre(entity, channel, sample[], Float:volume, Float:attenuation, 
 }
 
 new g_dmc_powerup[33];
-public equip_dmc() {
-    g_dmc_powerup[g_player_id] = -1;
+public equip_dmc(player_id) {
+    g_dmc_powerup[player_id] = -1;
 
     for(new iAmmo = 0; iAmmo < 4; iAmmo++)
-        SetPDataInt32(g_player_id, g_CBasePlayer_m_iAmmoRockets + iAmmo*4, 0);
+        SetPDataInt32(player_id, g_CBasePlayer_m_iAmmoRockets + iAmmo*4, 0);
 
     if(!g_pistol_only) {
-        give_item_times(g_player_id, "weapon_supershotgun", 1, true);
-        give_item_times(g_player_id, get_wish_or_random(g_dmc, e_dmc_nailguns), 1, true);
+        give_item_times(player_id, "weapon_supershotgun", 1, true);
+        give_item_times(player_id, get_wish_or_random(player_id, g_dmc, e_dmc_nailguns), 1, true);
         new special[32];
-        copy(special, 32, get_wish_or_random(g_dmc, e_dmc_specials));
-        give_item_times(g_player_id, special, 1, true);
+        copy(special, 32, get_wish_or_random(player_id, g_dmc, e_dmc_specials));
+        give_item_times(player_id, special, 1, true);
         if(equal(special, "weapon_grenadelauncher"))
-            give_item_times(g_player_id, "item_rockets", 1, true);
+            give_item_times(player_id, "item_rockets", 1, true);
 
-        g_dmc_powerup[g_player_id] = get_wish_or_random_index(g_dmc, e_dmc_powerups);
-        client_print(g_player_id, print_chat, "You got %s, double tap the use key to activate for %.0f seconds!", get_game_category_item(g_dmc, e_dmc_powerups, g_dmc_powerup[g_player_id]), g_dmc_powerup_durations[g_dmc_powerup[g_player_id]]);
+        g_dmc_powerup[player_id] = get_wish_or_random_index(player_id, g_dmc, e_dmc_powerups);
+        client_print(player_id, print_chat, "You got %s, double tap the use key to activate for %.0f seconds!", get_game_category_item(g_dmc, e_dmc_powerups, g_dmc_powerup[player_id]), g_dmc_powerup_durations[g_dmc_powerup[player_id]]);
 
-        give_item_times(g_player_id, "item_armor1", 1, true);
+        give_item_times(player_id, "item_armor1", 1, true);
     }
-    give_item_times(g_player_id, "item_shells", 4, true);
-    give_item_times(g_player_id, "item_spikes", 7, true);
-    give_item_times(g_player_id, "item_cells", 1, true);
+    give_item_times(player_id, "item_shells", 4, true);
+    give_item_times(player_id, "item_spikes", 7, true);
+    give_item_times(player_id, "item_cells", 1, true);
     return FMRES_HANDLED;
 }
 
-public equip_ricochet() {
-    fm_give_item(g_player_id, get_wish_or_random(g_ricochet, e_ricochet_powerups));
+public equip_ricochet(player_id) {
+    fm_give_item(player_id, get_wish_or_random(player_id, g_ricochet, e_ricochet_powerups));
 }
 
 public PostPlayerSpawn(player_id) {
@@ -433,24 +432,22 @@ public PostPlayerSpawn(player_id) {
 
     g_wish_granted[player_id] = false;
 
-    g_player_id = player_id;
-
     if(game == g_valve)
-        GameContext(game, "equip_valve");
+        GameContext(game, "equip_valve", player_id);
 
     if(game == g_dmc)
-        GameContext(game, "equip_dmc");
+        GameContext(game, "equip_dmc", player_id);
     
     if(game == g_cstrike)
-        GameContext(game, "equip_cstrike");
+        GameContext(game, "equip_cstrike", player_id);
 
     if(game == g_gearbox){
-        GameContext(game, "equip_gearbox");
+        GameContext(game, "equip_gearbox", player_id);
         g_equip_gearbox[player_id] = true;
     }
 
     if(game == g_ricochet)
-        GameContext(game, "equip_ricochet");
+        GameContext(game, "equip_ricochet", player_id);
 
     if(game != g_cstrike && pev(player_id, pev_team) == 1 && g_map_owner == g_cstrike)
         SetPDataInt8(player_id, g_CBasePlayer_m_bHasDefuser, 1, g_cstrike);
@@ -484,8 +481,7 @@ public CmdStartPre(player, cmd, random_seed)
     g_use_down[player] = true;
 
     if(g_use_time[player] >= get_gametime() - 0.5) {
-        g_player_id = player;
-        GameContext(g_dmc, "ActivateDmcPowerup");
+        GameContext(g_dmc, "ActivateDmcPowerup", player);
         g_dmc_powerup[player] = -1;
     }
 
@@ -494,13 +490,13 @@ public CmdStartPre(player, cmd, random_seed)
     return FMRES_HANDLED;
 }
 
-public ActivateDmcPowerup() {
-    new powerup = fm_create_entity(get_game_category_item(g_dmc, e_dmc_powerups, g_dmc_powerup[g_player_id]));
+public ActivateDmcPowerup(player_id) {
+    new powerup = fm_create_entity(get_game_category_item(g_dmc, e_dmc_powerups, g_dmc_powerup[player_id]));
     if(!powerup)
         return FMRES_HANDLED;
 
     new Float:origin[3];
-    pev(g_player_id, pev_origin, origin);
+    pev(player_id, pev_origin, origin);
     set_pev(powerup, pev_origin, origin);
 
     fm_DispatchSpawn(powerup);
@@ -509,10 +505,10 @@ public ActivateDmcPowerup() {
         new offset = g_CItemPowerup_invincible_finished + i*4;
         new Float:finished = Float:GetPDataInt32(powerup, offset);
         if(finished > 0.0)
-            SetPDataInt32(powerup, offset, _:g_dmc_powerup_durations[g_dmc_powerup[g_player_id]]);
+            SetPDataInt32(powerup, offset, _:g_dmc_powerup_durations[g_dmc_powerup[player_id]]);
     }
 
-    fm_fake_touch(powerup, g_player_id);
+    fm_fake_touch(powerup, player_id);
     fm_remove_entity(powerup);
     return FMRES_HANDLED;
 }

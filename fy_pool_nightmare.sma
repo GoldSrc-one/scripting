@@ -215,12 +215,12 @@ public OutOfBoundsCheck() {
                 continue;
         }
 
-        GameContext(g_gearbox != -1 ? g_gearbox : g_valve, "SpawnApache");
+        g_apache = GameContext(g_gearbox != -1 ? g_gearbox : g_valve, "SpawnApache");
     }
 }
 
 public SpawnApache() {
     new Float:x = random(2) ? -768.0 : 512.0;
     new Float:y = random(2) ? -448.0 : 1408.0;
-    g_apache = SpawnMonster("monster_apache", x, y, 256.0, random_float(-180.0, 180.0), false);
+    return SpawnMonster("monster_apache", x, y, 256.0, random_float(-180.0, 180.0), false);
 }

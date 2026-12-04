@@ -3,6 +3,8 @@
 #include <fakemeta_util>
 #include "crossplay"
 
+new g_target;
+
 public plugin_init() {
     register_plugin("Displacer", __DATE__, "GoldSrc.one");
 
@@ -14,13 +16,13 @@ public plugin_init() {
     register_forward(FM_FindEntityByString, "FindEntityByStringPre", 0);
     register_forward(FM_FindEntityInSphere, "FindEntityInSpherePre", 0);
 
-    GameContext(GetEntityOwner(0), "CreateTarget");
+    g_target = GameContext(GetEntityOwner(0), "CreateTarget");
 }
 
-new g_target;
 public CreateTarget() {
-    g_target = fm_create_entity("info_target");
-    set_pev(g_target, pev_classname, "displacer_target");
+    new target = fm_create_entity("info_target");
+    set_pev(target, pev_classname, "displacer_target");
+    return target;
 }
 
 new Float:g_lastSpawn[33][3];

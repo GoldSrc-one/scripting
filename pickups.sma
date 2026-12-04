@@ -95,7 +95,6 @@ public CollectItemPost(iClassname) {
     return FMRES_IGNORED;
 }
 
-new g_game;
 public plugin_init() {
     if(g_coop)
         unregister_forward(FM_CreateNamedEntity, g_collect_fwd, 1);
@@ -178,10 +177,8 @@ public plugin_init() {
         if(pev_valid(entity) && !task_exists(entity))
             set_task(0.0, "OnItemMaterialize", entity);
 
-    for(new iGame = 0; iGame < GetNumGames(); iGame++) {
-        g_game = iGame;
-        GameContext(iGame, "PrecacheItems");
-    }
+    for(new iGame = 0; iGame < GetNumGames(); iGame++)
+        GameContext(iGame, "PrecacheItems", iGame);
 
     register_logevent("logevent_round_start", 2, "1=Round_Start");
     
@@ -225,21 +222,21 @@ GetTfcModel(const classname[]) {
     return model;
 }
 
-public PrecacheItems() {
-    if(g_game == g_dmc || g_game == g_tfc) {
-        for(new iCategory = 0; iCategory < get_game_categories(g_game); iCategory++)
-            for(new iItem = 0; iItem < get_game_category_items(g_game, iCategory); iItem++)
-                PrecacheItem(get_game_category_item(g_game, iCategory, iItem));
+public PrecacheItems(game) {
+    if(game == g_dmc || game == g_tfc) {
+        for(new iCategory = 0; iCategory < get_game_categories(game); iCategory++)
+            for(new iItem = 0; iItem < get_game_category_items(game, iCategory); iItem++)
+                PrecacheItem(get_game_category_item(game, iCategory, iItem));
     
-        for(new iAmmo = 0; iAmmo < get_num_ammo(g_game); iAmmo++)
-            PrecacheItem(get_ammo_classname(g_game, iAmmo));
+        for(new iAmmo = 0; iAmmo < get_num_ammo(game); iAmmo++)
+            PrecacheItem(get_ammo_classname(game, iAmmo));
     }
-    if(g_game == g_tfc) {
+    if(game == g_tfc) {
         engfunc(EngFunc_PrecacheModel, "valve/models/w_gaussammo.mdl");
     }
         
-    for(new iItem = 0; iItem < get_num_items(g_game); iItem++)
-        PrecacheItem(get_item(g_game, iItem));
+    for(new iItem = 0; iItem < get_num_items(game); iItem++)
+        PrecacheItem(get_item(game, iItem));
 
     if(g_coop)
         for(new iItem = 0; iItem < g_num_coop_items; iItem++)
@@ -281,21 +278,19 @@ public LoadWeaponModelIndices() {
 
     g_weapon_models_loaded = true;
 
-    for(new iGame = 0; iGame < GetNumGames(); iGame++) {
-        g_game = iGame;
-        GameContext(iGame, "LoadGameWeaponModelIndices");
-    }
+    for(new iGame = 0; iGame < GetNumGames(); iGame++)
+        GameContext(iGame, "LoadGameWeaponModelIndices", iGame);
 }
 
-GetComplexModelIndex(const model[]) {
+GetComplexModelIndex(game, const model[]) {
     new body, sequence;
-    new index = GetGameModelIndex(g_game, model, body, sequence);
+    new index = GetGameModelIndex(game, model, body, sequence);
     return index | (body << 16 ) | (sequence << 24);
 }
 
-GetModelIndexFromClassname(const classname[]) {
-    if(g_game == g_tfc){
-        new complexIndex = GetComplexModelIndex(GetTfcModel(classname));
+GetModelIndexFromClassname(game, const classname[]) {
+    if(game == g_tfc){
+        new complexIndex = GetComplexModelIndex(game, GetTfcModel(classname));
         if(complexIndex)
             return complexIndex;
     }
@@ -304,7 +299,7 @@ GetModelIndexFromClassname(const classname[]) {
     if(!entity)
         return 0;
 
-    if(g_game == g_dod){
+    if(game == g_dod){
         new dod_category, dod_item;
         if(find_weapon(g_dod, classname, dod_category, dod_item) && dod_category == e_dod_snipers)
             SetPDataInt32(entity, g_CBasePlayerWeapon_m_iWeaponState, GetPDataInt32(entity, g_CBasePlayerWeapon_m_iWeaponState) | 1);
@@ -316,35 +311,35 @@ GetModelIndexFromClassname(const classname[]) {
 
     fm_remove_entity(entity);
 
-    return GetComplexModelIndex(model);
+    return GetComplexModelIndex(game, model);
 }
 
-public LoadGameWeaponModelIndices() {
-    for(new iCategory = 0; iCategory < get_game_categories(g_game); iCategory++) {
-        for(new iItem = 0; iItem < get_game_category_items(g_game, iCategory); iItem++) {
+public LoadGameWeaponModelIndices(game) {
+    for(new iCategory = 0; iCategory < get_game_categories(game); iCategory++) {
+        for(new iItem = 0; iItem < get_game_category_items(game, iCategory); iItem++) {
             new classname[32];
-            copy(classname, 32, get_game_category_item(g_game, iCategory, iItem));
+            copy(classname, 32, get_game_category_item(game, iCategory, iItem));
 
-            new modelIndex = GetModelIndexFromClassname(classname);
-            g_modelindices[g_game][iCategory][iItem] = modelIndex;
+            new modelIndex = GetModelIndexFromClassname(game, classname);
+            g_modelindices[game][iCategory][iItem] = modelIndex;
 
             if(equal(classname, "weapon_tripmine"))
-                g_tripmine_modelindex[g_game] = modelIndex;
+                g_tripmine_modelindex[game] = modelIndex;
             if(equal(classname, "weapon_snark"))
-                g_snark_modelindex[g_game] = modelIndex;
+                g_snark_modelindex[game] = modelIndex;
         }
     }
-    for(new iAmmo = 0; iAmmo < get_num_ammo(g_game); iAmmo++) {
-        g_ammo_modelindices[g_game][iAmmo] = GetModelIndexFromClassname(get_ammo_classname(g_game, iAmmo));
-        //server_print("%d %d %s %d", g_game, iAmmo, get_ammo_classname(g_game, iAmmo), g_ammo_modelindices[g_game][iAmmo]);
+    for(new iAmmo = 0; iAmmo < get_num_ammo(game); iAmmo++) {
+        g_ammo_modelindices[game][iAmmo] = GetModelIndexFromClassname(game, get_ammo_classname(game, iAmmo));
+        //server_print("%d %d %s %d", game, iAmmo, get_ammo_classname(game, iAmmo), g_ammo_modelindices[game][iAmmo]);
     }
-    for(new iItem = 0; iItem < get_num_items(g_game); iItem++){
+    for(new iItem = 0; iItem < get_num_items(game); iItem++){
         new classname[32];
-        copy(classname, 32, get_item(g_game, iItem));
-        new modelIndex = GetModelIndexFromClassname(classname);
-        g_item_modelindices[g_game][iItem] = modelIndex;
+        copy(classname, 32, get_item(game, iItem));
+        new modelIndex = GetModelIndexFromClassname(game, classname);
+        g_item_modelindices[game][iItem] = modelIndex;
 
-        if(g_game == g_dmc) {
+        if(game == g_dmc) {
             if(equal(classname, "item_artifact_invisibility"))
                 g_dmc_invisibility_mi = modelIndex;
             if(equal(classname, "item_artifact_super_damage"))
@@ -639,17 +634,16 @@ public Equip() {
     g_equip_delete |= give_item_times(classname, times);
 }
 
-new g_split_weaponbox;
-public SplitMapWeaponbox() {
+public SplitMapWeaponbox(weaponbox) {
     new names[][] = {"9mm", "357", "buckshot", "ARgrenades", "rockets", "bolts", "uranium", "Hand Grenade", "Satchel Charge", "Trip Mine", "Snarks"};
     new classnames[][] = {"ammo_9mmclip", "ammo_357", "ammo_buckshot", "ammo_ARgrenades", "ammo_rpgclip", "ammo_crossbow", "ammo_gaussclip", "weapon_handgrenade", "weapon_satchel", "weapon_tripmine", "weapon_snark"};
     new perPickup[] = {17, 6, 12, 2, 1, 5, 20, 5, 1, 1, 5};
 
     new Float:origin[3];
-    pev(g_split_weaponbox, pev_origin, origin);
+    pev(weaponbox, pev_origin, origin);
     for(new iSlot = 0; iSlot < 32; iSlot++) {
-        new isz = GetPDataInt32(g_split_weaponbox, g_CWeaponBox_m_rgiszAmmo + iSlot*4);
-        new count = GetPDataInt32(g_split_weaponbox, g_CWeaponBox_m_rgAmmo + iSlot*4);
+        new isz = GetPDataInt32(weaponbox, g_CWeaponBox_m_rgiszAmmo + iSlot*4);
+        new count = GetPDataInt32(weaponbox, g_CWeaponBox_m_rgAmmo + iSlot*4);
         if(!isz || count <= 0)
             continue;
 
@@ -668,52 +662,52 @@ public SplitMapWeaponbox() {
             }
         }
     }
-    fm_remove_entity(g_split_weaponbox);
+    fm_remove_entity(weaponbox);
 }
 
-public DeleteWeaponbox() {
-    unset_entity_pickup(g_equip_item);
+public DeleteWeaponbox(item) {
+    unset_entity_pickup(item);
 
     new classname[32];
-    pev(g_equip_item, pev_classname, classname, 32);
+    pev(item, pev_classname, classname, 32);
     if(equal(classname, "armoury_entity")) {
         //turn armoury_entity invisible and untouchable
-        set_pev(g_equip_item, pev_effects, pev(g_equip_item, pev_effects) | EF_NODRAW);
-        set_pev(g_equip_item, pev_solid, SOLID_NOT);
+        set_pev(item, pev_effects, pev(item, pev_effects) | EF_NODRAW);
+        set_pev(item, pev_solid, SOLID_NOT);
         //respawn armoury on deathmatch maps
         /*if(g_map_owner != g_cstrike)
-            set_task(IsArmouryItem(g_equip_item) ? 30.0 : 20.0, "Respawn", g_equip_item);*/
+            set_task(IsArmouryItem(item) ? 30.0 : 20.0, "Respawn", item);*/
         return;
     }
 
     if(contain(classname, "ammo_") == 0 || contain(classname, "item_") == 0 || contain(classname, "weapon_") == 0) {
-        new bool:isDmcBackpack = g_dmc != -1 && g_dmc == GetEntityOwner(g_equip_item) && equal(classname, "item_backpack");
-        if(!(pev(g_equip_item, pev_spawnflags) & SF_NORESPAWN) && GetEntityOwner(g_equip_item) == g_map_owner && !isDmcBackpack) {
-            set_pev(g_equip_item, pev_effects, pev(g_equip_item, pev_effects) | EF_NODRAW);
-            set_pev(g_equip_item, pev_solid, SOLID_NOT);
-            set_task(contain(classname, "item_") == 0 ? 30.0 : 20.0, "Respawn", g_equip_item);
+        new bool:isDmcBackpack = g_dmc != -1 && g_dmc == GetEntityOwner(item) && equal(classname, "item_backpack");
+        if(!(pev(item, pev_spawnflags) & SF_NORESPAWN) && GetEntityOwner(item) == g_map_owner && !isDmcBackpack) {
+            set_pev(item, pev_effects, pev(item, pev_effects) | EF_NODRAW);
+            set_pev(item, pev_solid, SOLID_NOT);
+            set_task(contain(classname, "item_") == 0 ? 30.0 : 20.0, "Respawn", item);
             return;
         }
     }
 
     if(equal(classname, "weaponbox") || equal(classname, "weapon_shield") || equal(classname, "item_backpack") || equal(classname, "tf_ammobox") || equal(classname, "ammo_generic_", 13)) {
         //delete the original weaponbox by mere thought
-        fm_call_think(g_equip_item);
+        fm_call_think(item);
     }
 
     //still alive?
-    if(pev_valid(g_equip_item)) {
+    if(pev_valid(item)) {
         new numEntities = global_get(glb_maxEntities);
         for (new i = get_maxplayers() + 1; i < numEntities; i++) {
             if (!pev_valid(i))
                 continue;
 
-            if (pev(i, pev_owner) != g_equip_item)
+            if (pev(i, pev_owner) != item)
                 continue;
 
             fm_remove_entity(i);
         }
-        fm_remove_entity(g_equip_item);
+        fm_remove_entity(item);
     }
 }
 
@@ -741,8 +735,7 @@ bool:IsStoryItem(item) {
     return true;
 }
 
-public FireStoryItem() {
-    new item = g_equip_item;
+public FireStoryItem(item) {
     new target[32];
     pev(item, pev_target, target, 32);
     new entity = 0;
@@ -787,12 +780,12 @@ public TouchPre(touched, other) {
     GameContext(playerOwner, "Equip");
 
     if(isStoryItem) {
-        GameContext(GetEntityOwner(g_equip_item), "FireStoryItem");
+        GameContext(GetEntityOwner(g_equip_item), "FireStoryItem", g_equip_item);
         return FMRES_SUPERCEDE;
     }
 
     if(g_equip_delete && pev_valid(g_equip_item))
-        GameContext(GetEntityOwner(g_equip_item), "DeleteWeaponbox");
+        GameContext(GetEntityOwner(g_equip_item), "DeleteWeaponbox", g_equip_item);
 
     return FMRES_SUPERCEDE;
 }
@@ -959,8 +952,7 @@ public OnItemMaterialize(entity) {
         if(game != g_valve && game != g_gearbox)
             return;
 
-        g_split_weaponbox = entity;
-        GameContext(GetEntityOwner(entity), "SplitMapWeaponbox");
+        GameContext(GetEntityOwner(entity), "SplitMapWeaponbox", entity);
         return;
     }
     if(contain(classname, "ammo_") != 0 && contain(classname, "item_") != 0 && contain(classname, "weapon_") != 0)
@@ -1368,60 +1360,50 @@ public OnFreeEntPrivateDataPost(entity) {
     return FMRES_HANDLED;
 }
 
-new g_give_shells;
-new g_give_nails;
-new g_give_rockets;
-new g_give_cells;
-new g_give_result;
 public GiveTFAmmo(playerIndex, shells, nails, rockets, cells) {
     new playerOwner = GetEntityOwner(playerIndex);
     if(playerOwner == g_tfc)
         return PLUGIN_CONTINUE;
 
-    g_equip_player = playerIndex;
-    g_give_shells = shells;
-    g_give_nails = nails;
-    g_give_rockets = rockets;
-    g_give_cells = cells;
-    GameContext(playerOwner, "GiveAmmo");
-    return g_give_result;
+    g_equip_player = playerIndex; // for give_item_times
+    return GameContext(playerOwner, "GiveAmmo", shells, nails, rockets, cells);
 }
 
-public GiveAmmo(){
+public GiveAmmo(shells, nails, rockets, cells) {
     new bool:given;
     new playerOwner = GetEntityOwner(g_equip_player);
     if(playerOwner == g_valve || playerOwner == g_gearbox) {
-        given |= give_item_times("ammo_buckshot", (g_give_shells + 6) / 12);
-        given |= give_item_times("ammo_9mmclip", (g_give_nails + 9) / 17);
-        given |= give_item_times("ammo_357", (g_give_nails + 3) / 6);
-        given |= give_item_times("ammo_rpgclip", (g_give_rockets + 1) / 2);
-        given |= give_item_times("ammo_crossbow", (g_give_rockets + 3) / 5);
-        given |= give_item_times("ammo_ARgrenades", (g_give_rockets + 1) / 2);
-        given |= give_item_times("ammo_gaussclip", (g_give_cells + 10) / 20);
+        given |= give_item_times("ammo_buckshot", (shells + 6) / 12);
+        given |= give_item_times("ammo_9mmclip", (nails + 9) / 17);
+        given |= give_item_times("ammo_357", (nails + 3) / 6);
+        given |= give_item_times("ammo_rpgclip", (rockets + 1) / 2);
+        given |= give_item_times("ammo_crossbow", (rockets + 3) / 5);
+        given |= give_item_times("ammo_ARgrenades", (rockets + 1) / 2);
+        given |= give_item_times("ammo_gaussclip", (cells + 10) / 20);
     }
     if(playerOwner == g_gearbox) {
-        given |= give_item_times("ammo_556", (g_give_shells + 25) / 50);
-        given |= give_item_times("ammo_762", (g_give_shells + 3) / 5);
-        given |= give_item_times("ammo_eagle", (g_give_nails + 4) / 7);
-        given |= give_item_times("ammo_spore", g_give_rockets);
+        given |= give_item_times("ammo_556", (shells + 25) / 50);
+        given |= give_item_times("ammo_762", (shells + 3) / 5);
+        given |= give_item_times("ammo_eagle", (nails + 4) / 7);
+        given |= give_item_times("ammo_spore", rockets);
     }
     if(playerOwner == g_cstrike) {
-        given |= give_item_times("ammo_buckshot", (g_give_shells + 4) / 8);
-        given |= give_item_times("ammo_45acp", (g_give_nails + 6) / 12);
-        given |= give_item_times("ammo_57mm", (g_give_nails + 25) / 50);
-        given |= give_item_times("ammo_50ae", (g_give_nails + 4) / 7);
-        given |= give_item_times("ammo_357sig", (g_give_nails + 7) / 13);
-        given |= give_item_times("ammo_9mm", (g_give_nails + 15) / 30);
-        given |= give_item_times("ammo_338magnum", (g_give_cells + 5) / 10);
-        given |= give_item_times("ammo_762nato", (g_give_cells + 15) / 30);
-        given |= give_item_times("ammo_556nato", (g_give_cells + 15) / 30);
-        given |= give_item_times("ammo_556natobox", (g_give_cells + 15) / 30);        
+        given |= give_item_times("ammo_buckshot", (shells + 4) / 8);
+        given |= give_item_times("ammo_45acp", (nails + 6) / 12);
+        given |= give_item_times("ammo_57mm", (nails + 25) / 50);
+        given |= give_item_times("ammo_50ae", (nails + 4) / 7);
+        given |= give_item_times("ammo_357sig", (nails + 7) / 13);
+        given |= give_item_times("ammo_9mm", (nails + 15) / 30);
+        given |= give_item_times("ammo_338magnum", (cells + 5) / 10);
+        given |= give_item_times("ammo_762nato", (cells + 15) / 30);
+        given |= give_item_times("ammo_556nato", (cells + 15) / 30);
+        given |= give_item_times("ammo_556natobox", (cells + 15) / 30);        
     }
     if(playerOwner == g_dmc) {
-        given |= give_item_times("item_shells", (g_give_shells + 10) / 20);
-        given |= give_item_times("item_nails", (g_give_nails + 13) / 25);
-        given |= give_item_times("item_rockets", (g_give_rockets + 3) / 5);
-        given |= give_item_times("item_cells", (g_give_cells + 3) / 6);
+        given |= give_item_times("item_shells", (shells + 10) / 20);
+        given |= give_item_times("item_nails", (nails + 13) / 25);
+        given |= give_item_times("item_rockets", (rockets + 3) / 5);
+        given |= give_item_times("item_cells", (cells + 3) / 6);
     }
     if(playerOwner == g_dod) {
         for(new iAmmo = 0; iAmmo < get_num_ammo(g_dod); iAmmo++)
@@ -1449,8 +1431,6 @@ public PreDoResults(goalIndex, apIndex, bool:addBonuses) {
     }
 }
 
-new g_give_grenades1;
-new g_give_grenades2;
 public PostDoResults(goalIndex, apIndex, bool:addBonuses) {
     for(new iPlayer = 1; iPlayer <= 32; iPlayer++) {
         if(!pev_valid(iPlayer) || !is_user_alive(iPlayer))
@@ -1460,31 +1440,31 @@ public PostDoResults(goalIndex, apIndex, bool:addBonuses) {
         if(playerOwner == -1 || playerOwner == g_tfc)
             continue;
         
-        g_give_grenades1 = GetPDataInt32(iPlayer, g_tfc_no_grenades_1, g_tfc);
-        g_give_grenades2 = GetPDataInt32(iPlayer, g_tfc_no_grenades_1 + 4, g_tfc);
-        if(g_give_grenades1 || g_give_grenades2) {
-            g_equip_player = iPlayer;
-            GameContext(playerOwner, "GiveGrenades");
+        new grenades1 = GetPDataInt32(iPlayer, g_tfc_no_grenades_1, g_tfc);
+        new grenades2 = GetPDataInt32(iPlayer, g_tfc_no_grenades_1 + 4, g_tfc);
+        if(grenades1 || grenades2) {
+            g_equip_player = iPlayer; // for give_item_times
+            GameContext(playerOwner, "GiveGrenades", grenades1, grenades2);
         }
     }
 }
 
-public GiveGrenades() {
+public GiveGrenades(grenades1, grenades2) {
     new playerOwner = GetEntityOwner(g_equip_player);
     if(playerOwner == g_valve || playerOwner == g_gearbox) {
-        give_item_times("weapon_handgrenade", g_give_grenades1);
-        give_item_times("weapon_tripmine", g_give_grenades2);
+        give_item_times("weapon_handgrenade", grenades1);
+        give_item_times("weapon_tripmine", grenades2);
         return;
     }
     if(playerOwner == g_cstrike) {
-        give_item_times("weapon_hegrenade", g_give_grenades1);
-        give_item_times("weapon_flashbang", g_give_grenades2);
+        give_item_times("weapon_hegrenade", grenades1);
+        give_item_times("weapon_flashbang", grenades2);
         return;
     }
     if(playerOwner == g_dmc)
         return;
     if(playerOwner == g_dod) {
-        give_item_times(pev(g_equip_player, pev_team) == 2 ? "weapon_stickgrenade" : "weapon_handgrenade", g_give_grenades1 + g_give_grenades2);
+        give_item_times(pev(g_equip_player, pev_team) == 2 ? "weapon_stickgrenade" : "weapon_handgrenade", grenades1 + grenades2);
         return;
     }
 }

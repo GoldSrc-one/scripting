@@ -124,27 +124,22 @@ new g_beamSprite;
 
 // Created and spawned in the monster's game: from AMXX crossplay would create it in some default game, and from
 // another game's context (CmdStart runs in the player's) crossplay refuses the Spawn. weapons -1: leave pev_weapons.
-new g_createClassname[32];
-new Float:g_createOrigin[3];
-new Float:g_createAngles[3];
-new g_createWeapons;
 spawn_monster(monster, const Float:origin[3], const Float:angles[3], weapons) {
-    copy(g_createClassname, 31, g_monsters[monster]);
-    g_createOrigin = origin;
-    g_createAngles = angles;
-    g_createWeapons = weapons;
-    return GameContext(g_monsterGames[monster], "spawn_in_context");
+    return GameContext(g_monsterGames[monster], "spawn_in_context", monster, origin[0], origin[1], origin[2], angles[0], angles[1], angles[2], weapons);
 }
 
-public spawn_in_context() {
-    new ent = engfunc(EngFunc_CreateNamedEntity, engfunc(EngFunc_AllocString, g_createClassname));
+public spawn_in_context(monster, Float:x, Float:y, Float:z, Float:pitch, Float:yaw, Float:roll, weapons) {
+    new ent = engfunc(EngFunc_CreateNamedEntity, engfunc(EngFunc_AllocString, g_monsters[monster]));
     if(!pev_valid(ent))
         return 0;
 
-    engfunc(EngFunc_SetOrigin, ent, g_createOrigin);
-    set_pev(ent, pev_angles, g_createAngles);
-    if(g_createWeapons >= 0)
-        set_pev(ent, pev_weapons, g_createWeapons);
+    new Float:vec[3];
+    vec[0] = x; vec[1] = y; vec[2] = z;
+    engfunc(EngFunc_SetOrigin, ent, vec);
+    vec[0] = pitch; vec[1] = yaw; vec[2] = roll;
+    set_pev(ent, pev_angles, vec);
+    if(weapons >= 0)
+        set_pev(ent, pev_weapons, weapons);
     dllfunc(DLLFunc_Spawn, ent);
     return ent;
 }

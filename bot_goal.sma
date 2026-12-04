@@ -126,17 +126,15 @@ GetEntityCenter(entity, Float:center[3]) {
     center[2] += (mins[2] + maxs[2]) / 2;
 }
 
-new g_new_goal;
 public CreateGoalInContext() {
-    g_new_goal = fm_create_entity("info_target");
+    return fm_create_entity("info_target");
 }
 
 CreateGoal() {
-    g_new_goal = 0;
-    GameContext(GetEntityOwner(0), "CreateGoalInContext");
-    set_pev(g_new_goal, pev_classname, "bot_goal");
-    ClassnameChanged(g_new_goal);
-    return g_new_goal;
+    new goal = GameContext(GetEntityOwner(0), "CreateGoalInContext");
+    set_pev(goal, pev_classname, "bot_goal");
+    ClassnameChanged(goal);
+    return goal;
 }
 
 public TargetUse(entity, activator, caller, USE_TYPE:useType, float:value) {
