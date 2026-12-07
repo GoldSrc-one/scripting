@@ -119,6 +119,8 @@ public plugin_cfg() {
 }
 
 bool:getGameAbbr(iGame, gameAbbr[16]) {
+    if(iGame >= GetNumGames())
+        return false;
     GetGameName(iGame, gameAbbr, 16);
     return GetGameAbbr(gameAbbr, gameAbbr, 16);
 }
