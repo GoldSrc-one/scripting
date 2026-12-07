@@ -125,8 +125,7 @@ new Float:g_placeOrigin[33][3];
 new bool:g_placeValid[33];
 
 new g_editing[33] = {-1, ...};
-new const g_radii[] = {32, 64, 128, 192, 256};
-new g_beamSprite;
+new g_triggerEdit[33] = {-1, ...};
 
 // Created and spawned in the monster's game: from AMXX crossplay would create it in some default game, and from
 // another game's context (CmdStart runs in the player's) crossplay refuses the Spawn. weapons -1: leave pev_weapons.
@@ -226,10 +225,6 @@ remove_monster(ent) {
     kill_entity(ent);
 }
 
-public plugin_precache() {
-    g_beamSprite = precache_model("valve/sprites/laserbeam.spr");
-}
-
 public plugin_init() {
     register_plugin("Coop Menu", __DATE__, "GoldSrc.one");
 
@@ -245,7 +240,7 @@ public plugin_init() {
 
     set_task(0.0, "load_monsters");
 
-    set_task(0.5, "draw_checkpoints", _, _, _, "b");
+    register_clcmd("coop_checkpoint_trigger", "checkpoint_trigger_typed");
 
     new map[32];
     get_mapname(map, 31);
@@ -302,6 +297,7 @@ public client_disconnected(player_id) {
     stop_placing(player_id);
     arrayset(g_choice[player_id], 0, maxMonsters);
     g_editing[player_id] = -1;
+    g_triggerEdit[player_id] = -1;
     g_monsterMenu[player_id] = -1;
 }
 
@@ -859,7 +855,7 @@ public checkpoints_menu_handler(player_id, menu, item) {
 
     // New checkpoint
     new i = -1;
-    if(is_user_alive(player_id) && (i = set_checkpoint_here(player_id, checkpoint_count(), 64)) < 0)
+    if(is_user_alive(player_id) && (i = set_checkpoint_here(player_id, checkpoint_count(), 64, "")) < 0)
         client_print(player_id, print_chat, "There are too many checkpoints.");
     if(i < 0) {
         checkpoints_menu(player_id);
@@ -870,7 +866,7 @@ public checkpoints_menu_handler(player_id, menu, item) {
 }
 
 // the index, -1 when full or dead
-set_checkpoint_here(player_id, i, radius) {
+set_checkpoint_here(player_id, i, radius, const targetname[]) {
     if(!is_user_alive(player_id)) {
         client_print(player_id, print_chat, "You need to be alive.");
         return -1;
@@ -879,7 +875,7 @@ set_checkpoint_here(player_id, i, radius) {
     new Float:origin[3], Float:angles[3];
     pev(player_id, pev_origin, origin);
     pev(player_id, pev_v_angle, angles);
-    return checkpoint_set(i, origin, angles[1], radius, (pev(player_id, pev_flags) & FL_DUCKING) != 0);
+    return checkpoint_set(i, origin, angles[1], radius, (pev(player_id, pev_flags) & FL_DUCKING) != 0, targetname);
 }
 
 swap_equip(a, b) {
@@ -889,11 +885,12 @@ swap_equip(a, b) {
 }
 
 checkpoint_menu(player_id, i) {
-    new Float:origin[3], Float:yaw, radius, bool:ducking;
-    checkpoint_get(i, origin, yaw, radius, ducking);
-    new title[32], radiusItem[32];
+    new Float:origin[3], Float:yaw, radius, bool:ducking, targetname[32];
+    checkpoint_get(i, origin, yaw, radius, ducking, targetname, 31);
+    new title[32], radiusItem[32], triggerItem[48];
     format(title, 31, "Checkpoint %d", i + 1);
     format(radiusItem, 31, "Change radius (now %d)", radius);
+    format(triggerItem, 47, "Trigger only (targetname): %s", targetname[0] ? targetname : "no");
     new menu = menu_create(title, "checkpoint_menu_handler");
     menu_additem(menu, "Teleport to checkpoint");
     menu_additem(menu, "Set current position");
@@ -904,8 +901,33 @@ checkpoint_menu(player_id, i) {
     format_equip(equip, 47, "Equipment", i + 1);
     menu_additem(menu, equip);
     menu_additem(menu, "Delete");
+    menu_additem(menu, triggerItem);
+    // 8 items: one page, Back on 0
+    menu_setprop(menu, MPROP_PERPAGE, 0);
+    menu_setprop(menu, MPROP_EXIT, MEXIT_FORCE);
     g_editing[player_id] = i;
     submenu_display(player_id, menu);
+}
+
+public checkpoint_trigger_typed(player_id) {
+    new i = g_triggerEdit[player_id];
+    g_triggerEdit[player_id] = -1;
+    if(i < 0 || !is_admin(player_id))
+        return PLUGIN_HANDLED;
+    if(i >= checkpoint_count()) {
+        checkpoints_menu(player_id);
+        return PLUGIN_HANDLED;
+    }
+
+    new targetname[32];
+    read_args(targetname, 31);
+    remove_quotes(targetname);
+    trim(targetname);
+    new Float:origin[3], Float:yaw, radius, bool:ducking, old[32];
+    checkpoint_get(i, origin, yaw, radius, ducking, old, 31);
+    checkpoint_set(i, origin, yaw, radius, ducking, targetname);
+    checkpoint_menu(player_id, i);
+    return PLUGIN_HANDLED;
 }
 
 public checkpoint_menu_handler(player_id, menu, item) {
@@ -926,8 +948,14 @@ public checkpoint_menu_handler(player_id, menu, item) {
         return PLUGIN_HANDLED;
     }
 
-    new Float:origin[3], Float:yaw, radius, bool:ducking;
-    checkpoint_get(i, origin, yaw, radius, ducking);
+    new Float:origin[3], Float:yaw, radius, bool:ducking, targetname[32];
+    checkpoint_get(i, origin, yaw, radius, ducking, targetname, 31);
+    if(item == 7) {
+        g_triggerEdit[player_id] = i;
+        client_print(player_id, print_center, "Type the targetname (empty for none)");
+        client_cmd(player_id, "messagemode coop_checkpoint_trigger");
+        return PLUGIN_HANDLED;
+    }
     if(item == 0) {
         if(is_user_alive(player_id))
             checkpoint_teleport(player_id, i);
@@ -935,13 +963,13 @@ public checkpoint_menu_handler(player_id, menu, item) {
             client_print(player_id, print_chat, "You need to be alive.");
     }
     if(item == 1)
-        set_checkpoint_here(player_id, i, radius);
+        set_checkpoint_here(player_id, i, radius, targetname);
     if(item == 2) {
         new next = 0;
-        for(new r = 0; r < sizeof(g_radii); r++)
-            if(g_radii[r] == radius)
-                next = (r + 1) % sizeof(g_radii);
-        checkpoint_set(i, origin, yaw, g_radii[next], ducking);
+        for(new r = 0; r < sizeof(cpRadii); r++)
+            if(cpRadii[r] == radius)
+                next = (r + 1) % sizeof(cpRadii);
+        checkpoint_set(i, origin, yaw, cpRadii[next], ducking, targetname);
     }
     // the equip entries (checkpoint + 1) move along
     if(item == 3 && i > 0) {
@@ -966,58 +994,4 @@ public checkpoint_menu_handler(player_id, menu, item) {
         cycle_equip(i + 1);
     checkpoint_menu(player_id, i);
     return PLUGIN_HANDLED;
-}
-
-write_vec(const Float:vec[3]) {
-    for(new i = 0; i < 3; i++)
-        write_coord(floatround(vec[i]));
-}
-
-// the rest of TE_BEAMPOINTS and TE_BEAMCYLINDER: green, 0.5 s (the redraw interval)
-write_beam_tail() {
-    write_short(g_beamSprite);
-    write_byte(0); // framestart
-    write_byte(0); // framerate
-    write_byte(5); // life in 0.1's
-    write_byte(10); // width
-    write_byte(0); // noise
-    write_byte(0); // red
-    write_byte(255); // green
-    write_byte(0); // blue
-    write_byte(255); // brightness
-    write_byte(0); // speed
-}
-
-// the checkpoint being edited: a line from the center towards the yaw, the radius long, and the ring
-public draw_checkpoints() {
-    new count = checkpoint_count();
-    for(new player_id = 1; player_id <= get_maxplayers(); player_id++) {
-        new i = g_editing[player_id];
-        if(i < 0 || i >= count || !is_user_connected(player_id))
-            continue;
-
-        new Float:origin[3], Float:yaw, radius, bool:ducking;
-        checkpoint_get(i, origin, yaw, radius, ducking);
-        new Float:end[3];
-        end[0] = origin[0] + float(radius) * floatcos(yaw, degrees);
-        end[1] = origin[1] + float(radius) * floatsin(yaw, degrees);
-        end[2] = origin[2];
-        message_begin(MSG_ONE_UNRELIABLE, SVC_TEMPENTITY, _, player_id);
-        write_byte(TE_BEAMPOINTS);
-        write_vec(origin);
-        write_vec(end);
-        write_beam_tail();
-        message_end();
-
-        // the ring grows by the axis' height above the center per second: the radius over the life
-        end[0] = origin[0];
-        end[1] = origin[1];
-        end[2] = origin[2] + float(radius) / 0.5;
-        message_begin(MSG_ONE_UNRELIABLE, SVC_TEMPENTITY, _, player_id);
-        write_byte(TE_BEAMCYLINDER);
-        write_vec(origin);
-        write_vec(end);
-        write_beam_tail();
-        message_end();
-    }
 }

@@ -1,6 +1,6 @@
 /**
- * Checkpoints of the current map, owned by coop_checkpoints.amxx: once a player reaches one, everyone spawning spawns
- * there. Edits go through these natives (they save coop_checkpoints.txt), so other plugins never hold a copy.
+ * Checkpoints of the current map, owned by coop_checkpoints.amxx
+ * Edits go through these natives (persisted in coop_checkpoints.txt)
  */
 #if defined _coop_checkpoints_included
     #endinput
@@ -10,15 +10,16 @@
 
 const maxCheckpoints = 16;
 
+stock const cpRadii[] = {32, 64, 128, 192, 256};
+
 native checkpoint_count();
 
-// the last reached one, -1 for none
+// the highest one that is on, -1 for none
 native checkpoint_reached();
 
-native checkpoint_get(index, Float:origin[3], &Float:yaw, &radius, &bool:ducking);
+native checkpoint_get(index, Float:origin[3], &Float:yaw, &radius, &bool:ducking, targetname[], targetnameLen);
 
-// index == checkpoint_count() appends; returns the index, -1 when full
-native checkpoint_set(index, const Float:origin[3], Float:yaw, radius, bool:ducking);
+native checkpoint_set(index, const Float:origin[3], Float:yaw, radius, bool:ducking, const targetname[]);
 
 native checkpoint_swap(a, b);
 
