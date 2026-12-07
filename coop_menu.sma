@@ -311,6 +311,9 @@ bool:is_admin(player_id) {
 
 public coop_menu(player_id) {
     remove_task(player_id);
+    if(!is_user_connected(player_id))
+        return PLUGIN_HANDLED;
+
     new menu = menu_create("Coop menu", "coop_menu_handler");
     menu_additem(menu, "Teleport to player");
     menu_additem(menu, "Change level");
@@ -350,6 +353,10 @@ public coop_menu_handler(player_id, menu, item) {
 
 // Exit in a submenu goes one level up (not on a disconnect or map change, which exit too).
 submenu_display(player_id, menu) {
+    if(!is_user_connected(player_id)) {
+        menu_destroy(menu);
+        return;
+    }
     menu_setprop(menu, MPROP_EXITNAME, "Back");
     menu_display(player_id, menu);
 }
@@ -653,6 +660,9 @@ public show_aimed_monster() {
 }
 
 spawn_menu(player_id, page) {
+    if(!is_user_connected(player_id))
+        return;
+
     if(!g_numMonsters) {
         client_print(player_id, print_chat, "No monsters available on this level.");
         monster_menu(player_id);

@@ -540,6 +540,9 @@ get_game_category_name(game, category) {
 }
 
 public wish_menu(player_id) {
+    if(!is_user_connected(player_id))
+        return PLUGIN_HANDLED;
+
     if(!g_active) {
         client_print(player_id, print_chat, "/wish is unavailable on deathmatch maps");
         return PLUGIN_HANDLED;
@@ -567,7 +570,7 @@ public wish_menu_handler(player_id, menu, item) {
     menu_item_getinfo(menu, item, dummy[0], dummy, 0, title, 64, dummy[0]);
     menu_destroy(menu);
 
-    if(item < 0)
+    if(item < 0 || !is_user_connected(player_id))
         return PLUGIN_HANDLED;
 
     new menu = menu_create(title, "wish_submenu_handler");
