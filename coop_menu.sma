@@ -6,14 +6,14 @@
 #include "coop_checkpoints"
 #include "coop_equip"
 
-new g_games[][] = {"Half-Life", "Opposing Force", "Blue Shift", "Uplink"};
+new g_games[][] = {"Half-Life", "Opposing Force", "Blue Shift", "Uplink", "Decay"};
 
-// Chapter starts: the maps with a worldspawn "chaptertitle", names from each game's titles.txt.
 new g_chapterGames[] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     2, 2, 2, 2, 2, 2, 2, 2,
-    3
+    3,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4
 };
 new g_chapterNames[][] = {
     "Hazard Course", "Black Mesa Inbound", "Anomalous Materials", "Unforeseen Consequences", "Office Complex",
@@ -28,7 +28,10 @@ new g_chapterNames[][] = {
     "Hazard Course", "Living Quarters Outbound", "Insecurity", "Duty Calls", "Captive Freight", "Focal Point",
     "Power Struggle", "A Leap of Faith",
 
-    "Uplink"
+    "Uplink",
+
+    "Dual Access", "Hazardous Course", "Surface Call", "Resonance", "Domestic Violence", "Code Green", "Crossfire",
+    "Intensity", "Rift", "Xen Attacks"
 };
 new g_chapterMaps[][] = {
     "t0a0", "c0a0", "c1a0", "c1a0c", "c1a2", "c1a3", "c1a4", "c2a1", "c2a2", "c2a3", "c2a4", "c2a4d", "c2a5", "c3a1",
@@ -39,7 +42,10 @@ new g_chapterMaps[][] = {
 
     "ba_hazard1", "ba_tram1", "ba_security1", "ba_canal1", "ba_yard1", "ba_xen1", "ba_power1", "ba_teleport1",
 
-    "hldemo1"
+    "hldemo1",
+
+    "ht01accident", "ht02hazard", "ht03uplink", "ht04dampen", "ht05dorms", "ht07signal", "ht10focus", "ht11lasers",
+    "ht12fubar", "ht91alien"
 };
 
 new const g_startTargets[][][] = {{"c1a2", "elestartmm"}, {"of2a4", "elestartmm"}};
