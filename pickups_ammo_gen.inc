@@ -16,6 +16,9 @@ new g_tfc_ammo[][32] = {"item_shells", "item_spikes", "item_shells", "item_shell
 new g_dod_weapon[][32] = {"weapon_30cal", "weapon_bar", "weapon_bazooka", "weapon_bren", "weapon_enfield", "weapon_fg42", "weapon_garand", "weapon_greasegun", "weapon_k43", "weapon_kar", "weapon_m1carbine", "weapon_mg34", "weapon_mg42", "weapon_mp40", "weapon_mp44", "weapon_piat", "weapon_pschreck", "weapon_scopedenfield", "weapon_scopedfg42", "weapon_scopedkar", "weapon_spring", "weapon_sten", "weapon_thompson"};
 new g_dod_ammo[][32] = {"ammo_30cal", "ammo_bar", "ammo_bazooka", "ammo_bren", "ammo_enfield", "ammo_fg42", "ammo_garand", "ammo_greasegun", "ammo_k43", "ammo_kar", "ammo_m1carbine", "ammo_mg34", "ammo_mg42", "ammo_mp40", "ammo_mp44", "ammo_piat", "ammo_pschreck", "ammo_enfield", "ammo_fg42", "ammo_scopedkar", "ammo_spring", "ammo_sten", "ammo_thompson"};
 
+new g_rewolf_weapon[][32] = {"weapon_gausspistol", "weapon_shotgun", "weapon_minigun", "weapon_beamgun", "weapon_dml", "weapon_dmlGrenade", "weapon_SPchemicalgun"};
+new g_rewolf_ammo[][32] = {"ammo_gaussclip", "ammo_buckshot", "ammo_minigunClip", "ammo_beamgunclip", "ammo_dmlclip", "ammo_dmlsingle", "ammo_chemical"};
+
 get_num_ammo(game) {
         if (game == g_valve) return 8;
         if (game == g_cstrike) return 24;
@@ -23,6 +26,7 @@ get_num_ammo(game) {
         if (game == g_dmc) return 7;
         if (game == g_tfc) return 14;
         if (game == g_dod) return 23;
+        if (game == g_rewolf) return 7;
         return 0;
 }
 
@@ -33,6 +37,7 @@ get_ammo_weapon(game, ammo) {
         if (game == g_dmc) return g_dmc_weapon[ammo];
         if (game == g_tfc) return g_tfc_weapon[ammo];
         if (game == g_dod) return g_dod_weapon[ammo];
+        if (game == g_rewolf) return g_rewolf_weapon[ammo];
         new emptyString[32] = "";
         return emptyString;
 }
@@ -44,6 +49,7 @@ get_ammo_classname(game, ammo) {
         if (game == g_dmc) return g_dmc_ammo[ammo];
         if (game == g_tfc) return g_tfc_ammo[ammo];
         if (game == g_dod) return g_dod_ammo[ammo];
+        if (game == g_rewolf) return g_rewolf_ammo[ammo];
         new emptyString[32] = "";
         return emptyString;
 }

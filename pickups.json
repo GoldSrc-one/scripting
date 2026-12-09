@@ -53,5 +53,14 @@
         "launchers": ["weapon_bazooka", "weapon_piat", "weapon_pschreck"],
         "rifles": ["weapon_30cal", "weapon_bar", "weapon_bren", "weapon_enfield", "weapon_fg42", "weapon_garand", "weapon_k43", "weapon_kar", "weapon_m1carbine", "weapon_mg34", "weapon_mg42"],
         "melee": ["weapon_amerknife", "weapon_gerknife", "weapon_spade"]
+    },
+    "rewolf": {
+        "pistols": ["weapon_gausspistol"],
+        "shotguns": ["weapon_shotgun"],
+        "smgs": ["weapon_minigun"],
+        "grenades": ["weapon_dmlGrenade"],
+        "launchers": ["weapon_dml", "weapon_SPchemicalgun"],
+        "energy": ["weapon_beamgun"],
+        "melee": ["weapon_fists"]
     }
 }

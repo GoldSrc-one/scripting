@@ -13,6 +13,7 @@ new g_dmc = -1;
 new g_cstrike = -1;
 new g_tfc = -1;
 new g_dod = -1;
+new g_rewolf = -1;
 
 new g_CBaseEntity_armor_allowed;
 new g_CBaseEntity_maxarmor;
@@ -31,6 +32,7 @@ new bool:g_coop;
 new g_player;
 new g_level;
 new bool:g_suppress;
+new bool:g_equip[MAX_PLAYERS + 1]; // equip on the next think
 
 public plugin_natives() {
     register_library("coop_equip");
@@ -63,6 +65,7 @@ public plugin_init() {
     g_cstrike = GetGameIndex("cstrike");
     g_tfc = GetGameIndex("tfc");
     g_dod = GetGameIndex("dod");
+    g_rewolf = GetGameIndex("rewolf");
     if(g_tfc != -1) {
         g_CBaseEntity_armor_allowed = GetMemberOffset(g_tfc, "CBaseEntity", "armor_allowed");
         g_CBaseEntity_maxarmor = GetMemberOffset(g_tfc, "CBaseEntity", "maxarmor");
@@ -86,6 +89,7 @@ public plugin_init() {
     // can't tell from ""; the console changelevel/map/restart never get here and start over at Pistol
     register_forward(FM_ChangeLevel, "ChangeLevelPre", 0);
     register_forward(FM_CreateNamedEntity, "CreateNamedEntityPre", 0);
+    register_forward(FM_PlayerPreThink, "PlayerPreThinkPre", 0);
 }
 
 public ChangeLevelPre(const s1[], const s2[]) {
@@ -326,8 +330,25 @@ public PostPlayerSpawn(player_id) {
     // not is_user_alive: amxx counts the player in game only after ClientPutInServer, which does the first spawn
     new Float:health;
     pev(player_id, pev_health, health);
-    if(owner != -1 && pev(player_id, pev_deadflag) == DEAD_NO && health > 0.0 && !pev(player_id, pev_iuser1))
-        GameContext(owner, "equip");
+    if(owner == -1 || pev(player_id, pev_deadflag) != DEAD_NO || health <= 0.0 || pev(player_id, pev_iuser1))
+        return;
+
+    g_equip[player_id] = true;
+}
+
+public PlayerPreThinkPre(player_id) {
+    if(!g_equip[player_id])
+        return FMRES_IGNORED;
+
+    g_player = player_id;
+    g_level = current_level();
+    g_equip[player_id] = false;
+    GameContext(GetEntityOwner(player_id), "equip");
+    return FMRES_IGNORED;
+}
+
+public client_disconnected(player_id) {
+    g_equip[player_id] = false;
 }
 
 public equip() {

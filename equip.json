@@ -28,5 +28,8 @@
     },
     "ricochet": {
         "powerups": ["item_powerup_triple", "item_powerup_fast", "item_powerup_hard", "item_powerup_freeze"]
+    },
+    "rewolf": {
+        "weapons": ["weapon_shotgun", "weapon_minigun", "weapon_beamgun", "weapon_dml", "weapon_SPchemicalgun"]
     }
 }

@@ -17,6 +17,7 @@ new g_CItemPowerup_invincible_finished; // radsuit_finished, invisible_finished,
 new g_tfc;
 new g_dod;
 new g_ricochet;
+new g_rewolf = -1;
 new g_map_owner = -1;
 
 #include "equip_gen"
@@ -30,6 +31,7 @@ new g_gearbox_category_names[][32] = { "Melee", "Primary", "Special", "PowerUp" 
 new g_dmc_category_names[][32] = { "Nailgun", "Special", "PowerUp" };
 new g_dod_category_names[][32] = { "Allies", "Axis" };
 new g_ricochet_category_names[][32] = { "PowerUp" };
+new g_rewolf_category_names[][32] = { "Weapon" };
 
 new Float:g_dmc_powerup_durations[] = {3.0, 15.0, 10.0};
 
@@ -62,6 +64,7 @@ public plugin_init() {
     g_tfc = GetGameIndex("tfc");
     g_dod = GetGameIndex("dod");
     g_ricochet = GetGameIndex("ricochet");
+    g_rewolf = GetGameIndex("rewolf");
     if(g_cstrike != -1) {
         g_CBasePlayer_m_bIsVIP = GetMemberOffset(g_cstrike, "CBasePlayer", "m_bIsVIP");
         g_CBasePlayer_m_bHasNightVision = GetMemberOffset(g_cstrike, "CBasePlayer", "m_bHasNightVision");
@@ -423,6 +426,18 @@ public equip_ricochet(player_id) {
     fm_give_item(player_id, get_wish_or_random(player_id, g_ricochet, e_ricochet_powerups));
 }
 
+public equip_rewolf(player_id) {
+    fm_give_item(player_id, "weapon_fists");
+    fm_give_item(player_id, "cust_2MinigunCooled");
+    give_item_times(player_id, "weapon_gausspistol", 3);
+    give_item_times(player_id, "weapon_dmlGrenade", 3);
+
+    if(!g_pistol_only) {
+        give_item_times(player_id, get_wish_or_random(player_id, g_rewolf, e_rewolf_weapons), 3);
+        give_item_times(player_id, "item_battery", 7);
+    }
+}
+
 public PostPlayerSpawn(player_id) {
     if(!g_active)
         return;
@@ -449,6 +464,9 @@ public PostPlayerSpawn(player_id) {
 
     if(game == g_ricochet)
         GameContext(game, "equip_ricochet", player_id);
+
+    if(game == g_rewolf)
+        GameContext(game, "equip_rewolf", player_id);
 
     if(game != g_cstrike && pev(player_id, pev_team) == 1 && g_map_owner == g_cstrike)
         SetPDataInt8(player_id, g_CBasePlayer_m_bHasDefuser, 1, g_cstrike);
@@ -535,6 +553,7 @@ get_game_category_name(game, category) {
     if(game == g_dmc) return g_dmc_category_names[category];
     if(game == g_dod) return g_dod_category_names[category];
     if(game == g_ricochet) return g_ricochet_category_names[category];
+    if(game == g_rewolf) return g_rewolf_category_names[category];
     new emptyString[32] = "";
     return emptyString;
 }

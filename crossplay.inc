@@ -86,6 +86,7 @@ stock bool:GetGameAbbr(const game[], abbr[], abbrLen) {
     if(equal(game, "dmc"))      { copy(abbr, abbrLen, "DMC"); return true; }
     if(equal(game, "dod"))      { copy(abbr, abbrLen, "DOD"); return true; }
     if(equal(game, "gearbox"))  { copy(abbr, abbrLen, "OP4"); return true; }
+    if(equal(game, "rewolf"))   { copy(abbr, abbrLen, "GC");  return true; }
     if(equal(game, "ricochet")) { copy(abbr, abbrLen, "RC");  return true; }
     if(equal(game, "tfc"))      { copy(abbr, abbrLen, "TFC"); return true; }
     if(equal(game, "valve"))    { copy(abbr, abbrLen, "HL");  return true; }

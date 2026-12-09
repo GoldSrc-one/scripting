@@ -108,6 +108,24 @@ enum _:e_dod_categories {
         e_dod_melee,
 }
 
+new g_rewolf_categories[][32] = {"pistols", "shotguns", "smgs", "grenades", "launchers", "energy", "melee"}
+new g_rewolf_pistols[][32] = {"weapon_gausspistol"}
+new g_rewolf_shotguns[][32] = {"weapon_shotgun"}
+new g_rewolf_smgs[][32] = {"weapon_minigun"}
+new g_rewolf_grenades[][32] = {"weapon_dmlGrenade"}
+new g_rewolf_launchers[][32] = {"weapon_dml", "weapon_SPchemicalgun"}
+new g_rewolf_energy[][32] = {"weapon_beamgun"}
+new g_rewolf_melee[][32] = {"weapon_fists"}
+enum _:e_rewolf_categories {
+        e_rewolf_pistols,
+        e_rewolf_shotguns,
+        e_rewolf_smgs,
+        e_rewolf_grenades,
+        e_rewolf_launchers,
+        e_rewolf_energy,
+        e_rewolf_melee,
+}
+
 const MAX_CATEGORIES = 10;
 
 get_game_categories(game) {
@@ -117,6 +135,7 @@ get_game_categories(game) {
         if (game == g_dmc) return e_dmc_categories;
         if (game == g_tfc) return e_tfc_categories;
         if (game == g_dod) return e_dod_categories;
+        if (game == g_rewolf) return e_rewolf_categories;
         return 0;
 }
 
@@ -127,6 +146,7 @@ get_game_category(game, category) {
         if (game == g_dmc) return g_dmc_categories[category];
         if (game == g_tfc) return g_tfc_categories[category];
         if (game == g_dod) return g_dod_categories[category];
+        if (game == g_rewolf) return g_rewolf_categories[category];
         new emptyString[32] = "";
         return emptyString;
 }
@@ -175,6 +195,13 @@ get_game_category_items(game, category) {
         if (game == g_dod && category == e_dod_launchers) return sizeof g_dod_launchers;
         if (game == g_dod && category == e_dod_rifles) return sizeof g_dod_rifles;
         if (game == g_dod && category == e_dod_melee) return sizeof g_dod_melee;
+        if (game == g_rewolf && category == e_rewolf_pistols) return sizeof g_rewolf_pistols;
+        if (game == g_rewolf && category == e_rewolf_shotguns) return sizeof g_rewolf_shotguns;
+        if (game == g_rewolf && category == e_rewolf_smgs) return sizeof g_rewolf_smgs;
+        if (game == g_rewolf && category == e_rewolf_grenades) return sizeof g_rewolf_grenades;
+        if (game == g_rewolf && category == e_rewolf_launchers) return sizeof g_rewolf_launchers;
+        if (game == g_rewolf && category == e_rewolf_energy) return sizeof g_rewolf_energy;
+        if (game == g_rewolf && category == e_rewolf_melee) return sizeof g_rewolf_melee;
         return 0;
 }
 
@@ -222,6 +249,13 @@ get_game_category_item(game, category, item) {
         if (game == g_dod && category == e_dod_launchers) return g_dod_launchers[item];
         if (game == g_dod && category == e_dod_rifles) return g_dod_rifles[item];
         if (game == g_dod && category == e_dod_melee) return g_dod_melee[item];
+        if (game == g_rewolf && category == e_rewolf_pistols) return g_rewolf_pistols[item];
+        if (game == g_rewolf && category == e_rewolf_shotguns) return g_rewolf_shotguns[item];
+        if (game == g_rewolf && category == e_rewolf_smgs) return g_rewolf_smgs[item];
+        if (game == g_rewolf && category == e_rewolf_grenades) return g_rewolf_grenades[item];
+        if (game == g_rewolf && category == e_rewolf_launchers) return g_rewolf_launchers[item];
+        if (game == g_rewolf && category == e_rewolf_energy) return g_rewolf_energy[item];
+        if (game == g_rewolf && category == e_rewolf_melee) return g_rewolf_melee[item];
         new emptyString[32] = "";
         return emptyString;
 }

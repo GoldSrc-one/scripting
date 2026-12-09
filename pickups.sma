@@ -14,6 +14,7 @@ new g_tfc;
 new g_dod;
 new g_ricochet;
 new g_czeror;
+new g_rewolf;
 new g_map_owner;
 new g_table_game[MAX_GAMES];
 new g_deathmatch;
@@ -149,6 +150,10 @@ public plugin_init() {
         g_CBasePlayerWeapon_m_iWeaponState = GetMemberOffset(g_dod, "CBasePlayerWeapon", "m_iWeaponState");
     }
 
+    g_rewolf = GetGameIndex("rewolf");
+    if(g_rewolf != -1)
+        g_ammo_offsets[g_rewolf] = GetMemberOffset(g_rewolf, "CBasePlayer", "m_rgAmmo");
+
     g_ricochet = GetGameIndex("ricochet");
     g_czeror = GetGameIndex("czeror");
 
@@ -224,7 +229,7 @@ GetTfcModel(const classname[]) {
 }
 
 public PrecacheItems(game) {
-    if(game == g_dmc || game == g_tfc) {
+    if(game == g_dmc || game == g_tfc || game == g_rewolf) {
         for(new iCategory = 0; iCategory < get_game_categories(game); iCategory++)
             for(new iItem = 0; iItem < get_game_category_items(game, iCategory); iItem++)
                 PrecacheItem(get_game_category_item(game, iCategory, iItem));
@@ -530,6 +535,9 @@ public Equip() {
         pev(g_equip_item, pev_classname, classname, 32);
         if(!IsCoopItem(classname))
             return;
+        new mapped[32];
+        get_1to1_mappings(classname, playerOwner, mapped, 32);
+        copy(classname, 32, mapped);
     } else
         copy(classname, 32, tfcClass != -1 ? g_tfc_classname[tfcClass][g_equip_item] :  g_pickup_classname[playerOwner][g_equip_item]);
     if(!classname[0])
@@ -846,6 +854,14 @@ get_analogous_category(from_game, const classname[], to_game) {
 
 get_1to1_mappings(const from_classname[], to_game, to_classname[], to_classname_len) {
     copy(to_classname, to_classname_len, from_classname);
+
+    //coop map items the game doesn't have
+    if(to_game == g_dmc) {
+        if(equal(from_classname, "item_healthkit"))
+            copy(to_classname, to_classname_len, "item_health");
+        if(equal(from_classname, "item_battery"))
+            copy(to_classname, to_classname_len, "item_armor1");
+    }
 
     if(to_game == g_cstrike) {
         if(equal(from_classname, "weapon_9mmhandgun"))
@@ -1407,6 +1423,14 @@ public GiveAmmo(shells, nails, rockets, cells) {
         given |= give_item_times("item_rockets", (rockets + 3) / 5);
         given |= give_item_times("item_cells", (cells + 3) / 6);
     }
+    if(playerOwner == g_rewolf) {
+        given |= give_item_times("ammo_buckshot", (shells + 8) / 16);
+        given |= give_item_times("ammo_minigunClip", (nails + 10) / 20);
+        given |= give_item_times("ammo_dmlclip", (rockets + 3) / 6);
+        given |= give_item_times("ammo_chemical", (rockets + 7) / 15);
+        given |= give_item_times("ammo_gaussclip", (cells + 12) / 25);
+        given |= give_item_times("ammo_beamgunclip", (cells + 10) / 20);
+    }
     if(playerOwner == g_dod) {
         for(new iAmmo = 0; iAmmo < get_num_ammo(g_dod); iAmmo++)
             given |= give_item_times(get_ammo_classname(g_dod, iAmmo), 1);
@@ -1455,16 +1479,22 @@ public GiveGrenades(grenades1, grenades2) {
     new playerOwner = GetEntityOwner(g_equip_player);
     if(playerOwner == g_valve || playerOwner == g_gearbox) {
         give_item_times("weapon_handgrenade", grenades1);
-        give_item_times("weapon_tripmine", grenades2);
+        for(new i = 0; i < grenades2; i++)
+            give_item_times(random_num(0, 1) ? "weapon_tripmine" : "weapon_satchel", 1);
         return;
     }
     if(playerOwner == g_cstrike) {
         give_item_times("weapon_hegrenade", grenades1);
-        give_item_times("weapon_flashbang", grenades2);
+        for(new i = 0; i < grenades2; i++)
+            give_item_times(random_num(0, 2) ? "weapon_flashbang" : "weapon_smokegrenade", 1);
         return;
     }
     if(playerOwner == g_dmc)
         return;
+    if(playerOwner == g_rewolf) {
+        give_item_times("weapon_dmlGrenade", grenades1 + grenades2);
+        return;
+    }
     if(playerOwner == g_dod) {
         give_item_times(pev(g_equip_player, pev_team) == 2 ? "weapon_stickgrenade" : "weapon_handgrenade", grenades1 + grenades2);
         return;

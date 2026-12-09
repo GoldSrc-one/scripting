@@ -99,6 +99,15 @@
         "weapon_spring": "ammo_spring",
         "weapon_sten": "ammo_sten",
         "weapon_thompson": "ammo_thompson"
+    },
+    "rewolf": {
+        "weapon_gausspistol": "ammo_gaussclip",
+        "weapon_shotgun": "ammo_buckshot",
+        "weapon_minigun": "ammo_minigunClip",
+        "weapon_beamgun": "ammo_beamgunclip",
+        "weapon_dml": "ammo_dmlclip",
+        "weapon_dmlGrenade": "ammo_dmlsingle",
+        "weapon_SPchemicalgun": "ammo_chemical"
     }
 }
 
