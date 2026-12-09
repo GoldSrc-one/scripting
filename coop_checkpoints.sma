@@ -10,7 +10,6 @@ new const g_cpFile[] = "coop_checkpoints.txt";
 new const g_model[] = "models/checkpoint.mdl";
 // the games that have a sound/checkpoint/<game>.wav
 new const g_sounds[][] = {"action", "cstrike", "dmc", "dod", "gearbox", "pvk", "rewolf", "ricochet", "tfc", "ts", "valve", "wantedsp"};
-const Float:fadeTime = 15.0;
 
 new Float:g_cpOrigin[maxCheckpoints][3];
 new Float:g_cpYaw[maxCheckpoints];
@@ -18,7 +17,6 @@ new g_cpRadius[maxCheckpoints];
 new bool:g_cpDucking[maxCheckpoints];
 new g_cpTargetname[maxCheckpoints][32];
 new bool:g_cpOn[maxCheckpoints];
-new Float:g_cpFade[maxCheckpoints];
 new g_cpEnt[maxCheckpoints];
 new g_numCp = 0;
 new g_reached = -1;
@@ -50,7 +48,6 @@ public plugin_init() {
     register_plugin("Coop Checkpoints", __DATE__, "GoldSrc.one");
     sync_markers();
     set_task(0.2, "check_checkpoints", _, _, _, "b");
-    set_task(0.1, "fade_markers", _, _, _, "b");
 }
 
 load_checkpoints() {
@@ -155,29 +152,7 @@ sync_marker(i) {
             sequence = r + 1;
     set_pev(ent, pev_sequence, sequence);
 
-    new bool:fading = g_cpFade[i] > 0.0;
-    set_pev(ent, pev_effects, g_cpTargetname[i][0] || (g_cpOn[i] && !fading) ? EF_NODRAW : 0);
-    if(!fading) {
-        set_pev(ent, pev_rendermode, kRenderNormal);
-        set_pev(ent, pev_renderamt, 255.0);
-    }
-}
-
-public fade_markers() {
-    new Float:now = get_gametime();
-    for(new i = 0; i < g_numCp; i++) {
-        if(g_cpFade[i] <= 0.0)
-            continue;
-
-        new Float:left = 1.0 - (now - g_cpFade[i]) / fadeTime;
-        if(left <= 0.0) {
-            g_cpFade[i] = 0.0;
-            set_pev(g_cpEnt[i], pev_effects, EF_NODRAW);
-            continue;
-        }
-        set_pev(g_cpEnt[i], pev_rendermode, kRenderTransTexture);
-        set_pev(g_cpEnt[i], pev_renderamt, 255.0 * left);
-    }
+    set_pev(ent, pev_effects, g_cpTargetname[i][0] ? EF_NODRAW : 0);
 }
 
 recompute_reached() {
@@ -228,7 +203,6 @@ public check_checkpoints() {
 
             g_cpOn[i] = true;
             g_reached = i;
-            g_cpFade[i] = get_gametime();
             new name[64], game[32];
             get_user_name(player_id, name, 63);
             checkpoint_sound(player_id, game, 31);
@@ -325,7 +299,6 @@ public native_set(plugin_id, argc) {
     get_string(6, g_cpTargetname[i], 31);
     if(i == g_numCp) {
         g_cpOn[i] = false;
-        g_cpFade[i] = 0.0;
         g_numCp++;
     }
     sync_marker(i);
@@ -354,9 +327,6 @@ swap_slots(a, b) {
     flag = g_cpOn[a];
     g_cpOn[a] = g_cpOn[b];
     g_cpOn[b] = flag;
-    f = g_cpFade[a];
-    g_cpFade[a] = g_cpFade[b];
-    g_cpFade[b] = f;
     n = g_cpEnt[a];
     g_cpEnt[a] = g_cpEnt[b];
     g_cpEnt[b] = n;
@@ -385,7 +355,6 @@ public native_delete(plugin_id, argc) {
         swap_slots(j, j + 1);
     g_numCp--;
     g_cpOn[g_numCp] = false;
-    g_cpFade[g_numCp] = 0.0;
     recompute_reached();
     sync_markers();
     save_checkpoints();
