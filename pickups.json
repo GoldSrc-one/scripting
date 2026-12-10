@@ -29,8 +29,12 @@
         "melee": ["weapon_crowbar", "weapon_pipewrench", "weapon_knife"]
     },
     "dmc": {
+        "pistols": ["weapon_nailgun"],
         "shotguns": ["weapon_supershotgun"],
-        "smgs": ["weapon_nailgun", "weapon_supernailgun"],
+        "smgs": ["weapon_supernailgun"],
+        "snipers": ["weapon_supershotgun", "weapon_nailgun", "weapon_grenadelauncher"],
+        "grenades": ["weapon_supershotgun", "weapon_nailgun", "weapon_grenadelauncher"],
+        "rifles": ["weapon_rocketlauncher", "weapon_lightning"],
         "launchers": ["weapon_grenadelauncher", "weapon_rocketlauncher"],
         "energy": ["weapon_lightning"]
     },
