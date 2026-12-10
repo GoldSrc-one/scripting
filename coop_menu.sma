@@ -830,11 +830,13 @@ checkpoints_menu(player_id) {
     new equip[48];
     format_equip(equip, 47, "Map start equipment", 0);
     menu_additem(menu, equip);
+    checkpoint_editing(player_id, true);
     submenu_display(player_id, menu);
 }
 
 public checkpoints_menu_handler(player_id, menu, item) {
     menu_destroy(menu);
+    checkpoint_editing(player_id, false);
     if(item < 0) {
         if(item == MENU_EXIT && is_user_connected(player_id))
             coop_menu(player_id);
@@ -902,10 +904,12 @@ checkpoint_menu(player_id, i) {
     menu_additem(menu, equip);
     menu_additem(menu, "Delete");
     menu_additem(menu, triggerItem);
-    // 8 items: one page, Back on 0
+    menu_additem(menu, i <= checkpoint_reached() ? "Reached: yes" : "Reached: no");
+    // 9 items: one page, Back on 0
     menu_setprop(menu, MPROP_PERPAGE, 0);
     menu_setprop(menu, MPROP_EXIT, MEXIT_FORCE);
     g_editing[player_id] = i;
+    checkpoint_editing(player_id, true);
     submenu_display(player_id, menu);
 }
 
@@ -934,6 +938,7 @@ public checkpoint_menu_handler(player_id, menu, item) {
     menu_destroy(menu);
     new i = g_editing[player_id];
     g_editing[player_id] = -1;
+    checkpoint_editing(player_id, false);
     if(item < 0) {
         if(item == MENU_EXIT && is_user_connected(player_id))
             checkpoints_menu(player_id);
@@ -992,6 +997,8 @@ public checkpoint_menu_handler(player_id, menu, item) {
     }
     if(item == 5)
         cycle_equip(i + 1);
+    if(item == 8)
+        checkpoint_set_reached(i, i > checkpoint_reached());
     checkpoint_menu(player_id, i);
     return PLUGIN_HANDLED;
 }

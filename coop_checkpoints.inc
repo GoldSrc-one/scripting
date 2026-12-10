@@ -25,5 +25,8 @@ native checkpoint_swap(a, b);
 
 native checkpoint_delete(index);
 
-// placed as a respawn there would be
 native checkpoint_teleport(player, index);
+
+native checkpoint_set_reached(index, bool:reached);
+
+native checkpoint_editing(player, bool:editing);

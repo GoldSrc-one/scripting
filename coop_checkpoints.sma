@@ -20,6 +20,7 @@ new bool:g_cpOn[maxCheckpoints];
 new g_cpEnt[maxCheckpoints];
 new g_numCp = 0;
 new g_reached = -1;
+new bool:g_editing[33];
 
 public plugin_natives() {
     register_library("coop_checkpoints");
@@ -30,6 +31,12 @@ public plugin_natives() {
     register_native("checkpoint_swap", "native_swap");
     register_native("checkpoint_delete", "native_delete");
     register_native("checkpoint_teleport", "native_teleport");
+    register_native("checkpoint_set_reached", "native_set_reached");
+    register_native("checkpoint_editing", "native_editing");
+}
+
+public client_disconnected(player_id) {
+    g_editing[player_id] = false;
 }
 
 public plugin_precache() {
@@ -128,8 +135,6 @@ sync_marker(i) {
         set_pev(ent, pev_classname, "coop_checkpoint");
         ClassnameChanged(ent);
         engfunc(EngFunc_SetModel, ent, g_model);
-        set_pev(ent, pev_framerate, 1.0);
-        set_pev(ent, pev_animtime, get_gametime());
     }
 
     if(i >= g_numCp) {
@@ -141,7 +146,7 @@ sync_marker(i) {
     set_pev(ent, pev_targetname, g_cpTargetname[i]);
     new Float:origin[3];
     origin = g_cpOrigin[i];
-    origin[2] -= g_cpDucking[i] ? 18.0 : 36.0;
+    origin[2] -= g_cpDucking[i] ? 17.0 : 35.0;
     engfunc(EngFunc_SetOrigin, ent, origin);
     new Float:angles[3];
     angles[1] = g_cpYaw[i];
@@ -152,6 +157,25 @@ sync_marker(i) {
             sequence = r + 1;
     set_pev(ent, pev_sequence, sequence);
 
+    if(i <= g_reached) {
+        set_pev(ent, pev_framerate, 0.0);
+        set_pev(ent, pev_frame, 0.0);
+        set_pev(ent, pev_renderfx, kRenderFxNone);
+        set_pev(ent, pev_rendermode, kRenderTransTexture);
+        set_pev(ent, pev_renderamt, 120.0);
+    } else {
+        new Float:framerate;
+        pev(ent, pev_framerate, framerate);
+        if(framerate == 0.0) {
+            set_pev(ent, pev_framerate, 1.0);
+            set_pev(ent, pev_animtime, get_gametime());
+        }
+        set_pev(ent, pev_renderfx, kRenderFxLightMultiplier);
+        set_pev(ent, pev_iuser4, 50);
+        set_pev(ent, pev_rendermode, kRenderNormal);
+        set_pev(ent, pev_renderamt, 255.0);
+    }
+
     set_pev(ent, pev_effects, g_cpTargetname[i][0] ? EF_NODRAW : 0);
 }
 
@@ -160,6 +184,7 @@ recompute_reached() {
     for(new i = 0; i < g_numCp; i++)
         if(g_cpOn[i])
             g_reached = i;
+    sync_markers();
 }
 
 bool:has_sound(const game[]) {
@@ -189,7 +214,7 @@ checkpoint_sound(player_id, game[], len) {
 
 public check_checkpoints() {
     for(new player_id = 1; player_id <= get_maxplayers(); player_id++) {
-        if(!is_user_alive(player_id))
+        if(!is_user_alive(player_id) || g_editing[player_id])
             continue;
 
         new Float:origin[3];
@@ -202,7 +227,7 @@ public check_checkpoints() {
                 continue;
 
             g_cpOn[i] = true;
-            g_reached = i;
+            recompute_reached();
             new name[64], game[32];
             get_user_name(player_id, name, 63);
             checkpoint_sound(player_id, game, 31);
@@ -365,4 +390,27 @@ public native_teleport(plugin_id, argc) {
     new i = get_param(2);
     if(valid_index(i, g_numCp))
         put_at_checkpoint(get_param(1), i);
+}
+
+// (index, bool:reached)
+public native_set_reached(plugin_id, argc) {
+    new i = get_param(1);
+    if(!valid_index(i, g_numCp))
+        return;
+
+    new bool:reached = get_param(2) != 0;
+    if(reached)
+        g_cpOn[i] = true;
+    else
+        for(new j = i; j < g_numCp; j++)
+            g_cpOn[j] = false;
+    recompute_reached();
+    log_message("Checkpoint %d set %s", i + 1, reached ? "reached" : "not reached");
+}
+
+// (player, bool:editing)
+public native_editing(plugin_id, argc) {
+    new player_id = get_param(1);
+    if(player_id >= 1 && player_id <= 32)
+        g_editing[player_id] = get_param(2) != 0;
 }
