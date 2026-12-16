@@ -31,7 +31,7 @@ new g_gearbox_category_names[][32] = { "Melee", "Primary", "Special", "PowerUp" 
 new g_dmc_category_names[][32] = { "Nailgun", "Special", "PowerUp" };
 new g_dod_category_names[][32] = { "Allies", "Axis" };
 new g_ricochet_category_names[][32] = { "PowerUp" };
-new g_rewolf_category_names[][32] = { "Weapon" };
+new g_rewolf_category_names[][32] = { "Primary", "Special" };
 
 new Float:g_dmc_powerup_durations[] = {3.0, 15.0, 10.0};
 
@@ -428,12 +428,12 @@ public equip_ricochet(player_id) {
 
 public equip_rewolf(player_id) {
     fm_give_item(player_id, "weapon_fists");
-    fm_give_item(player_id, "cust_2MinigunCooled");
     give_item_times(player_id, "weapon_gausspistol", 3);
-    give_item_times(player_id, "weapon_dmlGrenade", 3);
+    give_item_times(player_id, "ammo_dmlsingle", 2);
 
     if(!g_pistol_only) {
-        give_item_times(player_id, get_wish_or_random(player_id, g_rewolf, e_rewolf_weapons), 3);
+        give_item_times(player_id, get_wish_or_random(player_id, g_rewolf, e_rewolf_primaries), 3);
+        give_item_times(player_id, get_wish_or_random(player_id, g_rewolf, e_rewolf_specials), 3);
         give_item_times(player_id, "item_battery", 7);
     }
 }

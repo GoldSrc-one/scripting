@@ -449,7 +449,7 @@ new bool:g_equip_delete;
             %0 = true
 
 fm_give_item2(index, const item[]) {
-    if (!equal(item, "weapon_", 7) && !equal(item, "ammo_", 5) && !equal(item, "item_", 5) && !equal(item, "tf_weapon_", 10))
+    if (!equal(item, "weapon_", 7) && !equal(item, "ammo_", 5) && !equal(item, "item_", 5) && !equal(item, "tf_weapon_", 10) && !equal(item, "cust_", 5))
         return 0;
 
     new ent = fm_create_entity(item);
@@ -604,6 +604,10 @@ public Equip() {
             break;
         }
     }
+
+    if(playerOwner == g_rewolf)
+        if(equal(classname, "cust_2GaussPistolSniper"))
+            g_equip_delete |= give_item_times("ammo_gaussclip", 1);
 
     new times = 1;
     if(playerOwner == g_cstrike) {

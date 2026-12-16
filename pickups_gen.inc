@@ -108,11 +108,12 @@ enum _:e_dod_categories {
         e_dod_melee,
 }
 
-new g_rewolf_categories[][32] = {"pistols", "shotguns", "smgs", "grenades", "launchers", "energy", "melee"}
+new g_rewolf_categories[][32] = {"pistols", "shotguns", "smgs", "snipers", "grenades", "launchers", "energy", "melee"}
 new g_rewolf_pistols[][32] = {"weapon_gausspistol"}
 new g_rewolf_shotguns[][32] = {"weapon_shotgun"}
 new g_rewolf_smgs[][32] = {"weapon_minigun"}
-new g_rewolf_grenades[][32] = {"weapon_dmlGrenade"}
+new g_rewolf_snipers[][32] = {"cust_2GaussPistolSniper"}
+new g_rewolf_grenades[][32] = {"ammo_dmlclip"}
 new g_rewolf_launchers[][32] = {"weapon_dml", "weapon_SPchemicalgun"}
 new g_rewolf_energy[][32] = {"weapon_beamgun"}
 new g_rewolf_melee[][32] = {"weapon_fists"}
@@ -120,6 +121,7 @@ enum _:e_rewolf_categories {
         e_rewolf_pistols,
         e_rewolf_shotguns,
         e_rewolf_smgs,
+        e_rewolf_snipers,
         e_rewolf_grenades,
         e_rewolf_launchers,
         e_rewolf_energy,
@@ -198,6 +200,7 @@ get_game_category_items(game, category) {
         if (game == g_rewolf && category == e_rewolf_pistols) return sizeof g_rewolf_pistols;
         if (game == g_rewolf && category == e_rewolf_shotguns) return sizeof g_rewolf_shotguns;
         if (game == g_rewolf && category == e_rewolf_smgs) return sizeof g_rewolf_smgs;
+        if (game == g_rewolf && category == e_rewolf_snipers) return sizeof g_rewolf_snipers;
         if (game == g_rewolf && category == e_rewolf_grenades) return sizeof g_rewolf_grenades;
         if (game == g_rewolf && category == e_rewolf_launchers) return sizeof g_rewolf_launchers;
         if (game == g_rewolf && category == e_rewolf_energy) return sizeof g_rewolf_energy;
@@ -252,6 +255,7 @@ get_game_category_item(game, category, item) {
         if (game == g_rewolf && category == e_rewolf_pistols) return g_rewolf_pistols[item];
         if (game == g_rewolf && category == e_rewolf_shotguns) return g_rewolf_shotguns[item];
         if (game == g_rewolf && category == e_rewolf_smgs) return g_rewolf_smgs[item];
+        if (game == g_rewolf && category == e_rewolf_snipers) return g_rewolf_snipers[item];
         if (game == g_rewolf && category == e_rewolf_grenades) return g_rewolf_grenades[item];
         if (game == g_rewolf && category == e_rewolf_launchers) return g_rewolf_launchers[item];
         if (game == g_rewolf && category == e_rewolf_energy) return g_rewolf_energy[item];

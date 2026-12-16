@@ -58,10 +58,12 @@ enum _:e_ricochet_categories {
         e_ricochet_powerups,
 }
 
-new g_rewolf_categories[][32] = {"weapons"}
-new g_rewolf_weapons[][32] = {"weapon_shotgun", "weapon_minigun", "weapon_beamgun", "weapon_dml", "weapon_SPchemicalgun"}
+new g_rewolf_categories[][32] = {"primaries", "specials"}
+new g_rewolf_primaries[][32] = {"weapon_shotgun", "weapon_minigun", "cust_2GaussPistolSniper"}
+new g_rewolf_specials[][32] = {"weapon_beamgun", "weapon_dml", "weapon_SPchemicalgun"}
 enum _:e_rewolf_categories {
-        e_rewolf_weapons,
+        e_rewolf_primaries,
+        e_rewolf_specials,
 }
 
 const MAX_CATEGORIES = 4;
@@ -108,7 +110,8 @@ get_game_category_items(game, category) {
         if (game == g_dod && category == e_dod_allies) return sizeof g_dod_allies;
         if (game == g_dod && category == e_dod_axis) return sizeof g_dod_axis;
         if (game == g_ricochet && category == e_ricochet_powerups) return sizeof g_ricochet_powerups;
-        if (game == g_rewolf && category == e_rewolf_weapons) return sizeof g_rewolf_weapons;
+        if (game == g_rewolf && category == e_rewolf_primaries) return sizeof g_rewolf_primaries;
+        if (game == g_rewolf && category == e_rewolf_specials) return sizeof g_rewolf_specials;
         return 0;
 }
 
@@ -131,7 +134,8 @@ get_game_category_item(game, category, item) {
         if (game == g_dod && category == e_dod_allies) return g_dod_allies[item];
         if (game == g_dod && category == e_dod_axis) return g_dod_axis[item];
         if (game == g_ricochet && category == e_ricochet_powerups) return g_ricochet_powerups[item];
-        if (game == g_rewolf && category == e_rewolf_weapons) return g_rewolf_weapons[item];
+        if (game == g_rewolf && category == e_rewolf_primaries) return g_rewolf_primaries[item];
+        if (game == g_rewolf && category == e_rewolf_specials) return g_rewolf_specials[item];
         new emptyString[32] = "";
         return emptyString;
 }

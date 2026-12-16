@@ -58,7 +58,8 @@
         "pistols": ["weapon_gausspistol"],
         "shotguns": ["weapon_shotgun"],
         "smgs": ["weapon_minigun"],
-        "grenades": ["weapon_dmlGrenade"],
+        "snipers": ["cust_2GaussPistolSniper"],
+        "grenades": ["ammo_dmlclip"],
         "launchers": ["weapon_dml", "weapon_SPchemicalgun"],
         "energy": ["weapon_beamgun"],
         "melee": ["weapon_fists"]
