@@ -91,7 +91,7 @@
 [valve]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
 [valve]If you are lost on a DOD or a TFC map, say /goal to track where you need to go.
 [valve]Beware of the realistic fall damage, you probably will need to slow down your fall when doing gauss-jumps.
-[valve]There might be some unexpected behavior when playing from anniversary version (walking with use key held down desync).
+[valve]There might be some unexpected behavior when playing from steam_legacy version (walking with use key held down desync).
 
 [cstrike]Special pickups (powerups, longjumps) are converted to armor vests or shields for you.
 [cstrike]Don't get intimidated by all the lasers, rockets and alien weaponry - even the weakest CS guns deal heavy damage.
