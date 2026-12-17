@@ -214,6 +214,18 @@ native GetGameModelIndex(gameIndex, const model[], &bodyOffset = 0, &sequenceOff
 native bool:IsPrecached(gameIndex, const classname[]);
 
 /**
+ * Adds <game>/models/player/<name>/<name>.mdl as a player model.
+ * Call from plugin_precache. Then assign the model name in SetClientModel.
+ *
+ * @param gameIndex      Number between 0 and GetNumGames() - 1.
+ * @param name           Model name, at most 15 characters.
+ * @param team           0 = deathmatch maps, 1/2 = teams on team maps (crossplay.json order, e.g. cstrike 1 = CT).
+ *
+ * @return               False if the model is missing, broken or doesn't fit.
+ */
+native bool:PrecachePlayerModel(gameIndex, const name[], team = 0);
+
+/**
  * Set DoD GamePlayRules (gameplay_rules_t) bool 
  *
  * @param offset         Byte offset into gameplay_rules_t. 
@@ -268,10 +280,10 @@ forward GiveTFAmmo(playerIndex, shells, nails, rockets, cells);
 forward TargetUse(entity, activator, caller, USE_TYPE:useType, float:value);
 
 /**
- * Called when a game dll (or the player's own setinfo) sets a player's "model" info key,
- * before crossplay validates it.
- * Write a different model into model and return PLUGIN_HANDLED to set that one instead.
- * Return PLUGIN_CONTINUE to keep the original.
+ * Called when a player's model is about to change.
+ * On team maps, Half-Life-like games pass a team name ("BLUE", "RED") instead of a model.
+ * Return PLUGIN_HANDLED after writing another model of the player's game (and team) into model to use it,
+ * or "" to reject the model change. PLUGIN_CONTINUE keeps the requested one.
  *
  * @param playerIndex	 Number between 1 and 32 inclusive.
  * @param model          The model being set.
